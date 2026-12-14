@@ -152,6 +152,9 @@ tr.out td{color:var(--muted)}
 .pr-sub{font-size:12px;color:#374151}
 .pr-foot{margin-top:16px;font-size:10px;color:#6b7280}
 @media print{
+  /* Sembunyikan semua kecuali senarai rasmi, termasuk lencana 'Powered by Netlify' */
+  body > *:not(#cetak){display:none!important}
+  [id*="netlify" i],[class*="netlify" i]{display:none!important}
   .noprint{display:none!important}
   .print-only{display:block}
   body{background:#fff;padding:0}
@@ -738,7 +741,7 @@ function adminView() {
   if (!adminOk) {
     return `${errorHTML()}<div class="card">
       <div class="title">Log masuk admin</div>
-      ${auth.currentUser && !auth.currentUser.isAnonymous ? '<div class="err">Akaun ini belum diberi kebenaran admin.</div>' : ''}
+      ${auth.currentUser && !auth.currentUser.isAnonymous ? `<div class="err">Akaun ${esc(auth.currentUser.email || '')} belum diberi kebenaran admin.<br>UID: <b>${auth.currentUser.uid}</b><br>Tambah UID ini sebagai dokumen dalam koleksi <b>admins</b> (Firestore) dengan field <b>aktif</b> = true.</div><button class="btn ghost" id="btnAdminLogout">Log keluar</button>` : ''}
       <label for="aemel">E-mel admin</label>
       <input id="aemel" type="email" autocomplete="username">
       <label for="apin">Kata laluan admin</label>
