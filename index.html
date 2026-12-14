@@ -181,6 +181,7 @@ tr.out td{color:var(--muted)}
   <button data-tab="papan">Live Result</button>
   <button data-tab="scorecard">Lane Scorecard</button>
   <button data-tab="jadual">Pusingan Penyingkiran</button>
+  <button data-tab="admin">Admin</button>
 </nav>
 <main id="app" class="noprint"></main>
 <footer class="foot noprint"><a class="wa" href="https://wa.me/60198877714?text=Assalamualaikum%2C%20saya%20nak%20buat%20aplikasi.%20Idea%20saya%3A%20" target="_blank" rel="noopener" aria-label="Hubungi WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.9 9.9 0 0 0 12.04 2zm0 18.15h-.01a8.22 8.22 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.24 8.24zm4.52-6.17c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.55.12-.16.25-.63.81-.77.97-.14.17-.29.19-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.66.31-.23.25-.86.84-.86 2.05 0 1.21.88 2.37 1 2.54.12.17 1.74 2.66 4.21 3.73.59.25 1.04.4 1.4.52.59.19 1.13.16 1.55.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></a><span>Empowered by Qtouch Creative Solution</span></footer>
@@ -196,7 +197,6 @@ const firebaseConfig = {
   messagingSenderId: "1014832601966",
   appId: "1:1014832601966:web:6f9d912ce55e5ffbf47f7f"
 };
-const ADMIN_EMAIL = 'hamdansani201@gmail.com';
 
 const ACARA = ['Recurve','Compound','Barebow','Traditional'];
 const MAX_PER_ACARA = 40, GROUPS = 8, GSIZE = 5, ENDS = 10, ARROWS = 6, FLAT = 60, TOP = 16;
@@ -221,8 +221,10 @@ const COL = {
   bracket: fdb.collection('bracket'),
   settings: fdb.collection('settings'),
   photos: fdb.collection('photos'),
-  matches: fdb.collection('matches')
+  matches: fdb.collection('matches'),
+  admins: fdb.collection('admins')
 };
+let adminUnsub = null;
 const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 
 // ================= KEADAAN =================
@@ -736,6 +738,9 @@ function adminView() {
   if (!adminOk) {
     return `${errorHTML()}<div class="card">
       <div class="title">Log masuk admin</div>
+      ${auth.currentUser && !auth.currentUser.isAnonymous ? '<div class="err">Akaun ini belum diberi kebenaran admin.</div>' : ''}
+      <label for="aemel">E-mel admin</label>
+      <input id="aemel" type="email" autocomplete="username">
       <label for="apin">Kata laluan admin</label>
       <input id="apin" type="password">
       <button class="btn" id="btnAdminLogin">Masuk</button>
@@ -886,11 +891,14 @@ COL.settings.doc('poster').onSnapshot(d => {
 
 // ================= LOG MASUK FIREBASE =================
 auth.onAuthStateChanged(u => {
+  if (adminUnsub) { adminUnsub(); adminUnsub = null; }
+  adminOk = false;
   if (!u) {
-    adminOk = false;
     auth.signInAnonymously().catch(e => showErr('Aktifkan "Anonymous" dalam Firebase Authentication. ' + e.message));
-  } else {
-    adminOk = u.email === ADMIN_EMAIL;
+  } else if (!u.isAnonymous) {
+    // Admin sah jika UID mereka wujud dalam koleksi 'admins'
+    adminUnsub = COL.admins.doc(u.uid).onSnapshot(d => { adminOk = d.exists; safeRender(); },
+      () => { adminOk = false; safeRender(); });
   }
   safeRender();
 });
@@ -1391,9 +1399,10 @@ $('app').addEventListener('click', async e => {
 
   // Admin
   if (id === 'btnAdminLogin') {
-    const pw = $('apin').value;
-    try { await auth.signInWithEmailAndPassword(ADMIN_EMAIL, pw); }
-    catch (err) { $('msgAdmin').textContent = 'Log masuk gagal. Semak kata laluan.'; }
+    const em = $('aemel').value.trim(), pw = $('apin').value;
+    if (!em) { $('msgAdmin').textContent = 'Sila masukkan e-mel admin.'; return; }
+    try { await auth.signInWithEmailAndPassword(em, pw); }
+    catch (err) { $('msgAdmin').textContent = 'Log masuk gagal. Semak e-mel dan kata laluan.'; }
     return;
   }
   if (id === 'btnAdminLogout') { adminPick = null; await auth.signOut(); return; }
