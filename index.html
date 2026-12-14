@@ -7,223 +7,156 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0e0d0b">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Panglima Hitam">
+<meta name="apple-mobile-web-app-title" content="Qurtubi Archer">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#16130e;--paper:#f3eee2;--card:#fffdf7;--line:#d8cfb8;--muted:#6f6a5c;--gold:#c99a2e;--gold-d:#8a6414;--black:#0e0d0b;--green:#2d5b44;--down:#9a3a2b;--up:#2f7a4f}
+:root{--navy:#0f1b2d;--navy2:#1c2b42;--ink:#111827;--muted:#6b7280;--line:#e5e7eb;--bg:#f3f4f6;--card:#ffffff;--gold:#b08a2e;--gold-l:#f6efdb;--green:#15803d;--green-l:#e7f5ec;--red:#b91c1c;--red-l:#fbeaea;--radius:12px}
 *{box-sizing:border-box}
-body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif;background:var(--paper);color:var(--ink);padding-top:env(safe-area-inset-top,0px);padding-bottom:0}
-.banner{background:var(--black);color:#fff;padding:20px 16px 16px;border-bottom:4px solid var(--gold);text-align:center}
-.banner .k{font-family:"Oswald",Impact,sans-serif;font-size:13px;letter-spacing:.2em;color:var(--gold)}
-.banner h1{font-family:"Oswald",Impact,sans-serif;font-weight:600;font-size:24px;margin:6px 0 4px;line-height:1.15}
-.banner .s{font-size:13px;color:#d9d2bf}
-main{padding:14px 16px}
-.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;background:var(--black);color:#fff;padding:10px 14px;border-bottom:2px solid var(--gold)}
-.hamb{width:42px;height:42px;background:none;border:1px solid var(--gold);border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;cursor:pointer}
-.hamb span{display:block;width:20px;height:2px;background:var(--gold);border-radius:2px}
-.tb-title{font-family:"Oswald",Impact,sans-serif;color:var(--gold);letter-spacing:.06em;font-size:16px}
-.drawer-bg{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:25;display:none}
+html{scroll-padding-top:70px}
+body{margin:0;font-family:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:14px;line-height:1.5;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:70px}
+h1,h2,h3{margin:0}
+main{padding:20px 16px;max-width:1100px;margin:0 auto}
+/* Pengepala */
+.banner{position:relative;overflow:hidden;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;padding:30px 20px 26px;text-align:center;border-bottom:3px solid var(--gold)}
+.banner .k{font-size:11px;letter-spacing:.24em;color:#d6b25e;font-weight:600}
+.banner h1{font-size:26px;font-weight:700;letter-spacing:.01em;margin:8px 0 6px;line-height:1.2}
+.banner .s{font-size:13px;color:#c9d2e0}
+.bn-l,.bn-r{position:absolute;top:50%;width:56px;height:56px;transform:translateY(-50%);opacity:.45}
+.bn-l{left:16px}
+.bn-r{right:16px;transform:translateY(-50%) scaleX(-1)}
+.bn-l svg,.bn-r svg{width:100%;height:100%;display:block}
+/* Bar atas dan laci menu */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;background:#fff;color:var(--ink);padding:10px 16px;border-bottom:1px solid var(--line)}
+.hamb{width:40px;height:40px;background:#fff;border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;padding:0;cursor:pointer}
+.hamb span{display:block;width:18px;height:2px;background:var(--navy);border-radius:2px}
+.tb-title{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--navy)}
+.drawer-bg{position:fixed;inset:0;background:rgba(15,27,45,.45);z-index:25;display:none}
 .drawer-bg.show{display:block}
-nav#tabs{position:fixed;top:0;left:0;bottom:0;width:270px;max-width:82%;background:var(--card);transform:translateX(-105%);transition:transform .25s ease;z-index:30;display:flex;flex-direction:column;padding:16px 0 20px;box-shadow:2px 0 14px rgba(0,0,0,.25);border-right:3px solid var(--gold)}
+nav#tabs{position:fixed;top:0;left:0;bottom:0;width:280px;max-width:84%;background:#fff;transform:translateX(-105%);transition:transform .25s ease;z-index:30;display:flex;flex-direction:column;padding:12px 0 20px;box-shadow:4px 0 24px rgba(0,0,0,.18)}
 nav#tabs.open{transform:translateX(0)}
-nav#tabs .dh{font-family:"Oswald",Impact,sans-serif;color:var(--gold-d);letter-spacing:.08em;padding:4px 22px 14px;border-bottom:1px solid var(--line);margin-bottom:8px}
-nav button{text-align:left;padding:15px 22px;border:0;background:none;font:inherit;font-size:16px;color:var(--ink);border-left:4px solid transparent}
-nav button[aria-selected=true]{background:#f0e6c6;border-left-color:var(--gold);font-weight:600}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
-.title{font-family:"Oswald",Impact,sans-serif;font-size:18px;margin:0 0 6px;letter-spacing:.02em}
-label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
-input[type=text],input[type=password],input[type=email],input[type=file],select{font:inherit;font-size:16px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;width:100%}
-.btn{font:inherit;font-size:15px;padding:12px 16px;border-radius:8px;border:1px solid var(--green);background:var(--green);color:#fff;width:100%;margin-top:12px;display:block;text-align:center;box-sizing:border-box}
-.btn.ghost{background:#fff;color:var(--green)}
-.btn.gold{background:var(--gold);border-color:var(--gold-d);color:var(--black)}
-.btn.danger{background:#fff;color:var(--down);border-color:var(--down)}
-.btn.small{width:auto;padding:6px 10px;margin:0;font-size:13px;display:inline-block}
-.btn:disabled{opacity:.45}
-.msg{font-size:13px;color:var(--muted);margin-top:8px;min-height:18px}
-.err{background:#fbeeea;border:1px solid var(--down);color:var(--down);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:14px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
-.chip{flex:0 0 auto;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#fff;font:inherit;font-size:13px;color:var(--ink)}
-.chip[aria-pressed=true]{background:var(--black);color:var(--gold);border-color:var(--black)}
-.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}
-.slot{aspect-ratio:1;border:1.5px solid var(--line);border-radius:8px;background:#fff;font:inherit;font-size:22px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0}
-.slot.sel{border-color:var(--gold-d);box-shadow:0 0 0 2px var(--gold) inset}
-.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.keys button{padding:16px 0;font:inherit;font-size:20px;font-weight:600;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+nav#tabs .dh{font-size:11px;font-weight:600;letter-spacing:.2em;color:var(--muted);padding:12px 20px 10px;border-bottom:1px solid var(--line);margin-bottom:6px}
+nav#tabs button{text-align:left;padding:13px 20px;border:0;background:none;font:inherit;font-size:15px;color:var(--ink);border-left:3px solid transparent;cursor:pointer}
+nav#tabs button[aria-selected=true]{background:#f1f5f9;border-left-color:var(--gold);font-weight:600}
+/* Kad, tajuk dan borang */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.title{font-size:15px;font-weight:600;margin:0 0 8px;color:var(--navy)}
+label{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 6px;letter-spacing:.02em}
+input[type=text],input[type=password],input[type=email],input[type=file],select{font:inherit;font-size:14px;padding:10px 12px;border:1px solid #d1d5db;border-radius:8px;background:#fff;width:100%;color:var(--ink)}
+input:focus,select:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px rgba(15,27,45,.12)}
+.btn{display:block;width:100%;margin-top:12px;padding:11px 16px;font:inherit;font-size:14px;font-weight:600;text-align:center;border-radius:8px;border:1px solid var(--navy);background:var(--navy);color:#fff;cursor:pointer;box-sizing:border-box;text-decoration:none}
+.btn:hover{opacity:.92}
+.btn.ghost{background:#fff;color:var(--navy);border-color:#d1d5db}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{background:#fff;color:var(--red);border-color:#f0c4c4}
+.btn.small{display:inline-block;width:auto;padding:6px 12px;margin:0;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+label.btn{margin-top:12px}
+.msg{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px}
+.err{background:var(--red-l);color:var(--red);border:1px solid #f3caca;border-radius:8px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.muted{color:var(--muted);font-size:12px}
+.hint{font-size:12px;color:var(--muted);margin:12px 2px}
+.big{font-size:30px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1;color:var(--navy)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;background:#eef2f7;color:var(--navy);letter-spacing:.02em}
+.livepill{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.1em;color:#fff;background:var(--red);border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:middle}
+.ldot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px;vertical-align:middle;animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(185,28,28,.55)}70%{box-shadow:0 0 0 8px rgba(185,28,28,0)}100%{box-shadow:0 0 0 0 rgba(185,28,28,0)}}
+/* Chip dan segmen */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px}
+.chip{flex:0 0 auto;padding:7px 12px;border:1px solid #d1d5db;border-radius:999px;background:#fff;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.seg{display:flex;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;margin-bottom:12px;background:#fff}
+.seg button{flex:1;padding:9px;border:0;background:#fff;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--navy);color:#fff}
+/* Markah */
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0}
+.slots.s3{grid-template-columns:repeat(3,1fr);max-width:300px}
+.slot{aspect-ratio:1;border:1px solid #d1d5db;border-radius:8px;background:#fff;font:inherit;font-size:20px;font-weight:600;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.slot.sel{border:2px solid var(--navy);box-shadow:0 0 0 3px rgba(15,27,45,.1)}
+.slot.x{color:var(--gold)}
+.slot:disabled{opacity:.5}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.keys button{padding:14px 0;font:inherit;font-size:18px;font-weight:600;border:1px solid #d1d5db;border-radius:8px;background:#fff;color:var(--ink);cursor:pointer}
+.keys button:active{background:#f1f5f9}
 .keys button[data-key=M]{color:var(--muted);font-weight:500}
 .keys button:disabled{opacity:.4}
-.big{font-family:"Oswald",Impact,sans-serif;font-size:34px;font-variant-numeric:tabular-nums;line-height:1}
-.muted{color:var(--muted);font-size:13px}
-.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:10px}
-.seg button{flex:1;padding:10px;border:0;background:#fff;font:inherit;font-size:14px;color:var(--muted)}
-.seg button[aria-pressed=true]{background:var(--black);color:var(--gold)}
+.mcell{font:inherit;font-size:12px;min-width:32px;padding:4px 0;margin-right:4px;border:1px solid #d1d5db;border-radius:6px;background:#fff;color:var(--ink);cursor:pointer}
+/* Jadual */
 table{width:100%;border-collapse:collapse}
-td,th{padding:9px 6px;border-bottom:1px solid var(--line);text-align:left;font-size:14px;vertical-align:middle}
-th{font-size:12px;color:var(--muted);font-weight:500}
+th{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);background:#fafafa}
+td{padding:10px 8px;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+tr:last-child td{border-bottom:0}
 .num{text-align:right;font-variant-numeric:tabular-nums}
-.rank{width:48px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank{width:56px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
 tr.cut td{border-bottom:2px solid var(--gold)}
 tr.out td{color:var(--muted)}
-.mv{font-size:12px;margin-left:4px}
-.up{color:var(--up)} .down{color:var(--down)}
-.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:#f0e6c6;color:var(--ink)}
-.poster{width:min(260px,80%);aspect-ratio:4/5;margin:0 auto 12px;border:3px solid var(--black);background:#fff;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;text-align:center;padding:10px}
-.poster img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb{width:100%;max-height:280px;object-fit:contain;background:#111;border-radius:8px;border:1px solid var(--line);margin-top:4px}
-.match{border:1px solid var(--line);border-radius:8px;background:#fff;margin-bottom:8px;overflow:hidden}
-.team{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--ink)}
-.team.won{background:#f0e6c6;font-weight:600}
-.team.tbd{color:var(--muted);font-style:italic}
-.round-h{font-family:"Oswald",Impact,sans-serif;font-size:15px;letter-spacing:.06em;color:var(--gold-d);margin:14px 0 6px}
-.hint{font-size:13px;color:var(--muted);margin:10px 2px}
-.slots.s3{grid-template-columns:repeat(3,1fr);max-width:300px}
-.mcell{font:inherit;font-size:13px;min-width:30px;padding:4px 0;margin-right:3px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink)}
+.mv{font-size:11px;margin-left:4px}
+.up{color:var(--green)}
+.down{color:var(--red)}
+.pg{display:inline-flex;gap:3px;flex-wrap:wrap}
+.pg i{width:9px;height:9px;border-radius:2px;background:#e5e7eb;display:inline-block}
+.pg i.on{background:var(--green)}
+.lrow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+/* Poster dan gambar */
+.poster-img{display:block;width:auto;height:auto;max-width:100%;margin:0 auto 16px}
+.poster{padding:24px;border:1px dashed #cbd5e1;border-radius:var(--radius);text-align:center;color:var(--muted);margin-bottom:14px;font-size:13px}
+.thumb{width:auto;max-width:100%;height:auto;display:block;margin:6px auto;border-radius:8px}
+/* Bracket */
 .bk-wrap{overflow-x:auto;padding-bottom:8px}
 .bk{position:relative}
 .bk svg{position:absolute;left:0;top:0;pointer-events:none}
-.bk-box{position:absolute;background:#fff;border:1px solid var(--line);border-radius:6px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.05)}
-.bk-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;height:31px;padding:0 8px;border:0;border-bottom:1px solid var(--line);background:#fff;font:inherit;font-size:12px;color:var(--ink);text-align:left}
+.bk-box{position:absolute;background:#fff;border:1px solid #d1d5db;border-radius:8px;overflow:hidden;box-shadow:0 1px 2px rgba(16,24,40,.06)}
+.bk-row{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;height:31px;padding:0 10px;border:0;border-bottom:1px solid var(--line);background:#fff;font:inherit;font-size:12px;color:var(--ink);text-align:left;cursor:pointer}
 .bk-row:last-child{border-bottom:0}
-.bk-row:disabled{color:var(--ink);opacity:1}
+.bk-row:disabled{cursor:default}
 .bk-row.tbd{color:var(--muted);font-style:italic}
-.bk-row.won{background:#f0e6c6;font-weight:600}
+.bk-row.won{background:var(--gold-l);font-weight:600}
 .bk-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bk-lbl{position:absolute;top:0;font-family:"Oswald",Impact,sans-serif;font-size:12px;letter-spacing:.06em;color:var(--gold-d)}
-.pg{display:inline-flex;gap:3px;flex-wrap:wrap}
-.pg i{width:9px;height:9px;border-radius:2px;background:var(--line);display:inline-block}
-.pg i.on{background:var(--green)}
-.ldot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c0392b;margin-right:8px;vertical-align:middle;animation:pulse 1.2s infinite}
-.livepill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.08em;color:#fff;background:#c0392b;border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:middle}
-.lrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-.lrow:last-child{border-bottom:0}
-@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(192,57,43,.6)}70%{box-shadow:0 0 0 8px rgba(192,57,43,0)}100%{box-shadow:0 0 0 0 rgba(192,57,43,0)}}
-.banner{position:relative;overflow:hidden}
-.banner::before{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;background:repeating-radial-gradient(circle,rgba(201,154,46,.10) 0 2px,transparent 2px 22px);pointer-events:none}
-.bn-l,.bn-r{position:absolute;top:50%;width:52px;height:52px;transform:translateY(-50%);opacity:.95}
-.bn-l{left:10px}
-.bn-r{right:10px;transform:translateY(-50%) scaleX(-1)}
-.bn-l svg,.bn-r svg{width:100%;height:100%;display:block}
-.foot{text-align:center;font-size:12px;color:var(--muted);padding:18px 16px 28px;border-top:1px solid var(--line);margin-top:10px;letter-spacing:.04em}
-.sc{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--gold);border-radius:12px;padding:12px;margin-bottom:12px}
-.sc-head{display:flex;align-items:center;gap:10px}
-.sc-rank{font-family:"Oswald",Impact,sans-serif;font-size:30px;color:var(--gold-d);min-width:44px;text-align:center;line-height:1}
+.bk-lbl{position:absolute;top:0;font-size:11px;font-weight:600;letter-spacing:.12em;color:var(--navy)}
+.round-h{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--navy);margin:18px 0 8px;text-transform:uppercase}
+.match{background:#fff;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.team{display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-bottom:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:var(--ink)}
+.team.won{background:var(--gold-l);font-weight:600}
+.team.tbd{color:var(--muted);font-style:italic}
+/* Lane scorecard */
+.sc{background:#fff;border:1px solid var(--line);border-left:4px solid var(--navy);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.sc-seed{border-left-color:var(--gold)}
+.sc-head{display:flex;align-items:center;gap:14px}
+.sc-rank{font-size:28px;font-weight:700;color:var(--navy);min-width:44px;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
 .sc-name{flex:1;min-width:0}
-.sc-n{font-family:"Oswald",Impact,sans-serif;font-size:18px;letter-spacing:.02em}
+.sc-n{font-size:16px;font-weight:600}
 .sc-tot{text-align:right}
-.sc-ends{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
-.sc-end{border:1px solid var(--line);border-radius:8px;padding:4px;background:#fff;text-align:center}
-.sc-end.done{border-color:var(--green)}
-.sc-no{font-size:11px;color:var(--muted);font-weight:600}
-.sc-arrows{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;margin:3px 0}
-.sc-a{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:3px;background:var(--paper);padding:2px 0;line-height:1.2}
-.sc-a.x7{background:var(--gold);color:var(--black);border-color:var(--gold-d)}
-.sc-sum{font-size:12px;font-weight:600;color:var(--green)}
+.sc-ends{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:14px}
+.sc-end{border:1px solid var(--line);border-radius:8px;padding:6px 4px;background:#fafafa;text-align:center}
+.sc-end.done{border-color:var(--green);background:var(--green-l)}
+.sc-no{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.06em}
+.sc-arrows{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin:4px 0}
+.sc-a{font-size:11px;font-weight:600;border:1px solid var(--line);border-radius:4px;background:#fff;padding:2px 0;line-height:1.3}
+.sc-a.x7{background:var(--gold);color:#fff;border-color:var(--gold)}
+.sc-sum{font-size:11px;font-weight:600;color:var(--green)}
+/* Kaki halaman dan WhatsApp */
+.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;align-items:center;gap:12px;padding:8px 14px calc(8px + env(safe-area-inset-bottom,0px));background:#fff;border-top:1px solid var(--line);box-shadow:0 -1px 3px rgba(0,0,0,.05)}
+.foot span{flex:1;text-align:center;font-size:12px;font-weight:600;color:var(--navy);letter-spacing:.02em}
+.wa{width:30px;height:30px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;flex:0 0 auto;text-decoration:none}
+.wa svg{width:18px;height:18px}
+.wa:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+/* Cetakan rasmi (PDF) */
 .print-only{display:none}
+.pr-head{display:flex;gap:16px;align-items:center;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:14px}
+.pr-logo{width:86px;height:86px;object-fit:contain;flex:0 0 auto}
+.pr-title{font-size:18px;font-weight:700;color:var(--navy)}
+.pr-sub{font-size:12px;color:#374151}
+.pr-foot{margin-top:16px;font-size:10px;color:#6b7280}
 @media print{
   .noprint{display:none!important}
   .print-only{display:block}
   body{background:#fff;padding:0}
-  .print-only h2{font-family:Georgia,serif;margin:0 0 4px}
-  .print-only table td,.print-only table th{font-size:12px;padding:5px 4px}
+  .print-only table th,.print-only table td{font-size:11px;padding:6px 6px}
 }
-
-
-/* ============ TEMA TRADITIONAL ARCHERY ============ */
-:root{
-  --paper:#efe5cc; --card:#f7f0dc; --line:#c9b58a; --ink:#2c1e10; --muted:#6f5a3a;
-  --gold:#b8862b; --gold-d:#7e5a14; --black:#2f4a33; --green:#2f4a33; --down:#8a2e1e; --up:#2f6b3a;
-}
-body{background:var(--paper) repeating-linear-gradient(0deg,rgba(120,90,40,.035) 0 1px,transparent 1px 4px);color:var(--ink)}
-h1,.title,.big,.sc-n,.sc-rank,.tb-title,.round-h,.bk-lbl,.banner h1,.banner .k{font-family:"Newsreader",Georgia,serif}
-.banner{background:var(--black);color:#f7f0dc;border-bottom:4px double var(--gold);border-radius:0}
-.banner h1{color:#f7f0dc;letter-spacing:.02em;font-weight:500}
-.banner .k{color:#d9b25e;letter-spacing:.3em}
-.banner .s{color:#e8dcc0}
-.banner::before{background:repeating-radial-gradient(circle,rgba(217,178,94,.10) 0 1.5px,transparent 1.5px 20px)}
-.topbar{background:var(--black);color:#f7f0dc;border-bottom:3px double var(--gold);box-shadow:none}
-.tb-title{color:#e8c77a;letter-spacing:.14em}
-.hamb{background:transparent;border:1px solid var(--gold);border-radius:4px;box-shadow:none}
-.hamb span{background:var(--gold)}
-nav#tabs{background:var(--paper);border-right:3px double var(--gold);box-shadow:6px 0 18px rgba(44,30,16,.25);border-radius:0}
-nav#tabs .dh{color:var(--gold-d);border-bottom:1px solid var(--line);box-shadow:none;letter-spacing:.2em}
-nav button{color:var(--ink);margin:0;border-radius:0;background:transparent;border-left:4px solid transparent;box-shadow:none}
-nav button[aria-selected=true]{background:#e3d3a8;color:var(--ink);box-shadow:none;border-left-color:var(--gold)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:4px;box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--line)}
-.title{color:var(--ink);letter-spacing:.02em}
-label{color:var(--muted)}
-input[type=text],input[type=password],input[type=email],input[type=file],select{background:#fffaf0;border:1px solid var(--line);border-radius:3px;color:var(--ink);box-shadow:none}
-.btn{background:var(--black);color:#f7f0dc;border:1px solid var(--black);border-radius:3px;box-shadow:none;font-weight:600;letter-spacing:.03em}
-.btn:active{box-shadow:none}
-.btn.ghost{background:var(--card);color:var(--black);border:1px solid var(--line)}
-.btn.gold{background:var(--gold);color:var(--ink);border-color:var(--gold-d)}
-.btn.danger{background:transparent;color:var(--down);border:1px solid var(--down)}
-.btn:disabled{opacity:.45}
-.chip{background:#fffaf0;color:var(--ink);border:1px solid var(--line);border-radius:999px;box-shadow:none}
-.chip[aria-pressed=true]{background:var(--black);color:#e8c77a;border-color:var(--black);box-shadow:none}
-.slots{gap:8px}
-.slot{background:#fffaf0;border:1.5px solid var(--line);border-radius:50%;color:var(--ink);box-shadow:none}
-.slot.sel{border:2px solid var(--gold);box-shadow:0 0 0 3px rgba(184,134,43,.25)}
-.slot.x{color:var(--gold-d)}
-.keys{gap:8px}
-.keys button{background:#fffaf0;border:1px solid var(--line);border-radius:3px;color:var(--ink);box-shadow:none}
-.keys button:active{background:#e3d3a8}
-.keys button[data-key=M]{color:var(--muted)}
-.big{color:var(--ink)}
-.seg{background:#fffaf0;border:1px solid var(--line);border-radius:3px;box-shadow:none;padding:0;gap:0}
-.seg button{background:transparent;color:var(--muted);border-radius:0}
-.seg button[aria-pressed=true]{background:var(--black);color:#e8c77a;box-shadow:none}
-table td,table th{border-bottom:1px solid var(--line)}
-tr.cut td{border-bottom:2px double var(--gold)}
-.pill{background:#e3d3a8;color:var(--ink);border:1px solid #c9b58a;box-shadow:none}
-.poster{background:#fffaf0;border:3px double var(--black);border-radius:3px;box-shadow:none;color:var(--muted)}
-.thumb{background:#2c1e10;border:1px solid var(--line);border-radius:3px;box-shadow:none}
-.err{background:#f3dcd2;border:1px solid var(--down);border-radius:3px;color:var(--down);box-shadow:none}
-.match{background:#fffaf0;border:1px solid var(--line);border-radius:3px;box-shadow:none}
-.team{background:#fffaf0;color:var(--ink);border-bottom:1px solid var(--line)}
-.team.won{background:#e3d3a8}
-.round-h{color:var(--gold-d);letter-spacing:.12em;border-bottom:1px solid var(--line);padding-bottom:4px}
-.mcell{background:#fffaf0;border:1px solid var(--line);border-radius:3px;color:var(--ink);box-shadow:none}
-.bk-box{background:#fffaf0;border:1px solid var(--line);border-radius:3px;box-shadow:none}
-.bk-row{background:#fffaf0;color:var(--ink);border-bottom:1px solid var(--line)}
-.bk-row.won{background:#e3d3a8}
-.bk-lbl{color:var(--gold-d);letter-spacing:.14em}
-.sc{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--black);border-radius:4px;box-shadow:inset 0 0 0 3px var(--card),inset 0 0 0 4px var(--line)}
-.sc-rank{color:var(--gold-d);font-weight:500}
-.sc-end{background:#fffaf0;border:1px solid var(--line);border-radius:3px;box-shadow:none}
-.sc-end.done{border-color:var(--up);box-shadow:inset 0 0 0 1px var(--up)}
-.sc-no{color:var(--muted);letter-spacing:.06em}
-.sc-a{background:#f3ead2;border:1px solid var(--line);border-radius:2px;color:var(--ink);box-shadow:none}
-.sc-a.x7{background:var(--gold);color:var(--ink);border-color:var(--gold-d)}
-.sc-sum{color:var(--up)}
-.foot{color:var(--muted);border-top:1px double var(--line);box-shadow:none;background:transparent;letter-spacing:.12em;text-transform:uppercase;font-size:11px}
-.drawer-bg{background:rgba(47,74,51,.45)}
-.hint{color:var(--muted)}
-.livepill{background:var(--down);border-radius:3px}
-.ldot{background:var(--down)}
-.muted{color:var(--muted)}
-
-/* ============ GAMBAR: SAIZ AUTO, TANPA BORDER ============ */
-.poster{width:auto;max-width:100%;aspect-ratio:auto;height:auto;border:none;box-shadow:none;background:transparent;padding:0;margin:0 auto 12px;display:block;overflow:visible;color:inherit}
-.poster img{width:auto;max-width:100%;height:auto;display:block;margin:0 auto;object-fit:initial}
-.poster:not(:has(img)){border:1px dashed var(--line);padding:24px;border-radius:8px;text-align:center;color:var(--muted)}
-.thumb{width:auto;max-width:100%;max-height:none;height:auto;border:none;background:transparent;box-shadow:none;display:block;margin:4px auto;border-radius:0}
-
-/* ============ POSTER & KAKI HALAMAN ============ */
-.poster-img{display:block;width:auto;height:auto;max-width:100%;margin:0 auto 12px;border:none;box-shadow:none;border-radius:0}
-body{padding-bottom:70px}
-.foot{position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0;padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:var(--card);border-top:2px solid var(--gold);color:var(--ink);font-size:12px;letter-spacing:.04em;text-transform:none}
-.foot span{font-weight:600}
-.wa{width:46px;height:46px;border-radius:50%;background:#25d366;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.25);flex:0 0 auto;text-decoration:none}
-.wa:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
-
-/* ============ IKON WHATSAPP DI KIRI, SAIZ KECIL ============ */
-.foot{justify-content:flex-start;padding:6px 12px calc(6px + env(safe-area-inset-bottom,0px))}
-.foot span{flex:1;text-align:center}
-.wa{width:30px;height:30px}
-.wa svg{width:18px;height:18px}
 </style>
 
 <!-- Firebase (SDK compat) -->
@@ -248,8 +181,6 @@ body{padding-bottom:70px}
   <button data-tab="papan">Live Result</button>
   <button data-tab="scorecard">Lane Scorecard</button>
   <button data-tab="jadual">Pusingan Penyingkiran</button>
-  <button data-tab="admin">Admin</button>
-  <button data-tab="peserta">Peserta</button>
 </nav>
 <main id="app" class="noprint"></main>
 <footer class="foot noprint"><a class="wa" href="https://wa.me/60198877714?text=Assalamualaikum%2C%20saya%20nak%20buat%20aplikasi.%20Idea%20saya%3A%20" target="_blank" rel="noopener" aria-label="Hubungi WhatsApp"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#fff" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.9 9.9 0 0 0 12.04 2zm0 18.15h-.01a8.22 8.22 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.22 8.22 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 8.24 8.24c0 4.54-3.7 8.24-8.24 8.24zm4.52-6.17c-.25-.12-1.47-.72-1.69-.81-.23-.08-.39-.12-.55.12-.16.25-.63.81-.77.97-.14.17-.29.19-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.25-.41.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47c-.16 0-.43.06-.66.31-.23.25-.86.84-.86 2.05 0 1.21.88 2.37 1 2.54.12.17 1.74 2.66 4.21 3.73.59.25 1.04.4 1.4.52.59.19 1.13.16 1.55.1.47-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.14-1.18-.06-.11-.22-.17-.47-.29z"/></svg></a><span>Empowered by Qtouch Creative Solution</span></footer>
@@ -298,8 +229,15 @@ const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 let players = [], brackets = {}, matches = {}, poster = null, playersLoaded = false;
 let mState = {mid: null, e: 0, vals: [], dirty: false};
 let adminMid = null;
+let evtDoc = {}, logo = null;
+const evt = () => ({title: 'KING OF 18M PANGLIMA HITAM 2.0 · Pusingan Kelayakan', tarikh: '', tempat: '', anjuran: '', ...evtDoc});
 let adminOk = false, errMsg = '', errTimer = null, pendingRender = false;
 let tab = 'papan', board = 'semua', acara = 'Recurve';
+function routeFromHash() {
+  const h = location.hash.replace('#', '');
+  if (h === 'admin' || h === 'peserta') tab = h;
+  else if (tab === 'admin' || tab === 'peserta') tab = 'papan';
+}
 let me = null;
 try { me = localStorage.getItem('kelayakan_me'); } catch (e) {}
 let adminPick = null, endIdx = 0, slotIdx = 0;
@@ -603,7 +541,7 @@ function pesertaView() {
   if (me && byId(me)) {
     const p = byId(me);
     return `${errorHTML()}${posterHTML()}
-      <div class="row" style="margin-bottom:10px"><span class="muted">Anda log masuk · ${esc(p.name)}</span><button class="btn small ghost" id="btnLogout">Keluar</button></div>
+      <div class="row" style="margin-bottom:10px"><span class="muted">Anda log masuk · ${esc(p.name)}</span><span class="row" style="gap:8px"><button class="btn small ghost" id="btnKeAdmin" style="margin:0">Kembali ke Admin</button><button class="btn small ghost" id="btnLogout" style="margin:0">Keluar</button></span></div>
       ${statusBanner(p)}
       ${shootoffPanel(p)}
       ${myMatch(p.acara, p.id) ? matchEntryHTML(p, myMatch(p.acara, p.id)) : scoreHTML(p, false)}`;
@@ -611,20 +549,7 @@ function pesertaView() {
   const full = countAcara(acara) >= MAX_PER_ACARA;
   return `${errorHTML()}${posterHTML()}
     <div class="card">
-      <div class="title">Daftar peserta</div>
-      <label for="nm">Nama penuh</label>
-      <input id="nm" type="text" ${full ? 'disabled' : ''}>
-      <label for="ract">Acara</label>
-      <select id="ract" ${full ? 'disabled' : ''}>${ACARA.map(a => `<option ${a === acara ? 'selected' : ''}>${a}</option>`).join('')}</select>
-      <label for="nb">No. Badan (1A–5H)</label>
-      <select id="nb" ${full ? 'disabled' : ''}>${freeBadges(acara).map(b => `<option value="${b}">${b}</option>`).join('')}</select>
-      <label for="pn">PIN 4 digit (untuk isi markah)</label>
-      <input id="pn" type="password" inputmode="numeric" maxlength="4" ${full ? 'disabled' : ''}>
-      <button class="btn" id="btnDaftar" ${full ? 'disabled' : ''}>Daftar</button>
-      <div class="msg" id="msgDaftar">${full ? 'Pendaftaran penuh untuk acara ini (40 peserta).' : `${countAcara(acara)} daripada ${MAX_PER_ACARA} peserta untuk acara ini.`}</div>
-    </div>
-    <div class="card">
-      <div class="title">Log masuk</div>
+      <div class="title">Log masuk peserta</div>
       <label for="lg">Nama</label>
       <select id="lg">
         <option value="">Pilih nama</option>
@@ -747,7 +672,7 @@ function papanView() {
           <td>${progHTML(r.p)}</td>
         </tr>`;}).join('')}
     </table>
-    <div class="row" style="margin-top:12px"><button class="btn small ghost" id="btnCetak">Senarai rasmi (PDF)</button></div>
+
     <p class="hint">Kedudukan dikira mengikut Jumlah, kemudian Jumlah 7. ▲/▼ menunjukkan pergerakan sejak paparan terakhir.</p>`}`;
   prevRank = {};
   list.forEach(r => { prevRank[acara + '|' + r.p.id] = r.rank; });
@@ -755,15 +680,23 @@ function papanView() {
 }
 
 function cetakHTML() {
-  const list = ranking(acara);
+  const list = ranking(acara), e = evt();
+  const meta = [e.tarikh, e.tempat].filter(Boolean).map(esc).join(' · ');
   return `
-    <h2>Senarai Rasmi · ${acara}</h2>
-    <div>KING OF 18M PANGLIMA HITAM 2.0 · Pusingan Kelayakan</div>
-    <div style="margin:6px 0 10px">Dicetak: ${new Date().toLocaleDateString('ms-MY')}</div>
+    <div class="pr-head">
+      <img class="pr-logo" src="${logo || 'icon-512.png'}" alt="Logo">
+      <div>
+        <div class="pr-title">${esc(e.title)}</div>
+        <div class="pr-sub">Senarai Rasmi Keputusan Pusingan Kelayakan · ${esc(acara)}</div>
+        ${meta ? `<div class="pr-sub">${meta}</div>` : ''}
+        ${e.anjuran ? `<div class="pr-sub">Anjuran: ${esc(e.anjuran)}</div>` : ''}
+      </div>
+    </div>
     <table>
       <tr><th>Kedudukan</th><th>Nama</th><th>No. Badan</th><th>Skor Pusingan Kelayakan</th><th>Jumlah 7</th></tr>
       ${list.map(r => `<tr><td>${r.rank}</td><td>${esc(r.p.name)}</td><td>${r.p.group || '-'}</td><td>${r.t}</td><td>${r.s7}</td></tr>`).join('')}
-    </table>`;
+    </table>
+    <div class="pr-foot">Dicetak: ${new Date().toLocaleDateString('ms-MY')}</div>`;
 }
 
 function matchCard(round, i, a, adminMode) {
@@ -803,8 +736,6 @@ function adminView() {
   if (!adminOk) {
     return `${errorHTML()}<div class="card">
       <div class="title">Log masuk admin</div>
-      <label for="aemel">E-mel</label>
-      <input id="aemel" type="email" value="${ADMIN_EMAIL}" disabled>
       <label for="apin">Kata laluan admin</label>
       <input id="apin" type="password">
       <button class="btn" id="btnAdminLogin">Masuk</button>
@@ -826,6 +757,31 @@ function adminView() {
       ${poster ? `<img src="${poster}" alt="Poster" style="width:120px;border:1px solid var(--line);border-radius:6px">` : `<div class="muted">Tiada poster lagi.</div>`}
       <input id="poster" type="file" accept="image/*" style="margin-top:10px">
       ${poster ? `<button class="btn small danger" id="btnPosterDel" style="margin-top:8px">Padam poster</button>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="title">Maklumat pertandingan</div>
+      <label for="evTitle">Nama pertandingan</label>
+      <input id="evTitle" type="text" value="${esc(evt().title)}">
+      <label for="evTarikh">Tarikh</label>
+      <input id="evTarikh" type="text" value="${esc(evt().tarikh)}" placeholder="Contoh: 20 Disember 2026">
+      <label for="evTempat">Tempat</label>
+      <input id="evTempat" type="text" value="${esc(evt().tempat)}">
+      <label for="evAnjur">Anjuran</label>
+      <input id="evAnjur" type="text" value="${esc(evt().anjuran)}">
+      <button class="btn" id="btnSaveEvent">Simpan maklumat</button>
+      <div class="msg" id="msgEvent"></div>
+      <label for="logo">Logo pertandingan (untuk PDF)</label>
+      <input id="logo" type="file" accept="image/*">
+      ${logo ? `<img src="${logo}" alt="Logo" style="max-height:80px;margin-top:10px">` : ''}
+      ${logo ? `<button class="btn small danger" id="btnLogoDel" style="margin-top:8px">Padam logo</button>` : ''}
+    </div>
+
+    <div class="card">
+      <div class="title">Panel peserta &amp; cetakan</div>
+      <p class="muted">Peserta log masuk dengan nama dan PIN untuk isi markah. Pendaftaran dibuat oleh admin.</p>
+      <button class="btn ghost" id="btnPanelPeserta">Buka panel isi markah peserta</button>
+      <button class="btn" id="btnCetak">Senarai rasmi (PDF)</button>
     </div>
 
     <div class="card">
@@ -919,6 +875,9 @@ COL.matches.onSnapshot(snap => {
   snap.forEach(d => { matches[d.id] = d.data(); });
   safeRender();
 }, () => {});
+
+COL.settings.doc('event').onSnapshot(d => { evtDoc = d.exists ? d.data() : {}; safeRender(); }, () => {});
+COL.settings.doc('logo').onSnapshot(d => { logo = d.exists ? (d.data().data || null) : null; safeRender(); }, () => {});
 
 COL.settings.doc('poster').onSnapshot(d => {
   poster = d.exists ? (d.data().data || null) : null;
@@ -1420,6 +1379,15 @@ $('app').addEventListener('click', async e => {
 
   if (b.dataset.board !== undefined) { board = b.dataset.board; render(); return; }
   if (id === 'btnCetak') { $('cetak').innerHTML = cetakHTML(); window.print(); return; }
+  if (id === 'btnPanelPeserta') { location.hash = 'peserta'; return; }
+  if (id === 'btnKeAdmin') { location.hash = 'admin'; return; }
+  if (id === 'btnSaveEvent') {
+    const data = {title: $('evTitle').value.trim(), tarikh: $('evTarikh').value.trim(), tempat: $('evTempat').value.trim(), anjuran: $('evAnjur').value.trim()};
+    try { await COL.settings.doc('event').set(data); $('msgEvent').textContent = 'Maklumat disimpan.'; }
+    catch (err) { $('msgEvent').textContent = 'Gagal simpan: ' + err.message; }
+    return;
+  }
+  if (id === 'btnLogoDel') { try { await COL.settings.doc('logo').delete(); } catch (err) { showErr(err.message); } return; }
 
   // Admin
   if (id === 'btnAdminLogin') {
@@ -1575,6 +1543,14 @@ $('app').addEventListener('change', async e => {
   if (t.id === 'laneSel') { laneFilter = t.value; $('scList').innerHTML = scorecardList(acara); return; }
   if (t.id === 'ract') { acara = t.value; return; }
 
+  if (t.id === 'logo') {
+    const f = t.files && t.files[0]; if (!f) return;
+    compressImage(f, 600, 0.92, async url => {
+      try { await COL.settings.doc('logo').set({data: url, at: TS()}); }
+      catch (err) { showErr('Gagal muat naik logo: ' + err.message); }
+    });
+    return;
+  }
   if (t.id === 'poster') {
     const f = t.files && t.files[0]; if (!f) return;
     compressImage(f, 1000, 0.8, async url => {
@@ -1631,6 +1607,8 @@ $('app').addEventListener('input', e => {
   if (el) el.innerHTML = scorecardList(acara);
 });
 
+window.addEventListener('hashchange', () => { routeFromHash(); render(); });
+routeFromHash();
 render();
 </script>
 </body>
