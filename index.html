@@ -570,7 +570,7 @@ function pesertaView() {
   if (me && byId(me)) {
     const p = byId(me);
     return `${errorHTML()}${posterHTML()}
-      <div class="row" style="margin-bottom:10px"><span class="muted">Anda log masuk · ${esc(p.name)}</span><span class="row" style="gap:8px"><button class="btn small ghost" id="btnKeAdmin" style="margin:0">Kembali ke Admin</button><button class="btn small ghost" id="btnLogout" style="margin:0">Keluar</button></span></div>
+      <div class="row" style="margin-bottom:10px"><span class="muted">Anda log masuk · ${esc(p.name)}</span><span class="row" style="gap:8px"><button class="btn small ghost" id="btnKeAdmin" style="margin:0">Kembali ke Admin</button><button class="btn small ghost" id="btnLogout" style="margin:0">Keluar pertandingan</button></span></div>
       ${statusBanner(p)}
       ${shootoffPanel(p)}
       ${myMatch(p.acara, p.id) ? matchEntryHTML(p, myMatch(p.acara, p.id)) : scoreHTML(p, false)}`;
@@ -941,6 +941,27 @@ auth.onAuthStateChanged(u => {
   safeRender();
 });
 
+// ================= SESI & AUTO LOG KELUAR (1 JAM TIDAK AKTIF) =================
+const IDLE_MS = 60 * 60 * 1000;
+function touchAct() { try { localStorage.setItem('kelayakan_last', String(Date.now())); } catch (e) {} }
+// Log keluar peserta DAN pertandingan serentak (kata laluan pertandingan juga dipadam)
+function doLogoutAll(auto) {
+  me = null; ptrOwner = null;
+  pState = {pid: null, e: -1, vals: Array(ARROWS).fill(null), dirty: false, photo: null};
+  try {
+    localStorage.removeItem('kelayakan_me');
+    localStorage.removeItem('kelayakan_gate');
+    localStorage.removeItem('kelayakan_last');
+  } catch (e) {}
+  if (auto) showErr('Sesi tamat selepas 1 jam tidak aktif. Sila log masuk semula.');
+  else render();
+}
+function idleCheck() {
+  let last = 0, gate = null;
+  try { last = +localStorage.getItem('kelayakan_last') || 0; gate = localStorage.getItem('kelayakan_gate'); } catch (e) {}
+  if ((me || gate) && last && Date.now() - last > IDLE_MS) doLogoutAll(true);
+}
+
 // ================= TINDAKAN =================
 async function doRegister() {
   const nm = $('nm').value.trim();
@@ -973,6 +994,7 @@ async function doLogin() {
   if ((await hashPin(pid, pin)) !== p.pinHash) { msg.textContent = 'PIN salah.'; return; }
   acara = p.acara; me = pid;
   try { localStorage.setItem('kelayakan_me', pid); } catch (e) {}
+  touchAct();
   render();
 }
 
@@ -1416,11 +1438,7 @@ $('app').addEventListener('click', async e => {
 
   if (id === 'btnDaftar') return doRegister();
   if (id === 'btnLogin') return doLogin();
-  if (id === 'btnLogout') {
-    me = null; pState = {pid: null, e: -1, vals: Array(ARROWS).fill(null), dirty: false, photo: null};
-    try { localStorage.removeItem('kelayakan_me'); } catch (err) {}
-    render(); return;
-  }
+  if (id === 'btnLogout') { doLogoutAll(false); return; }
   if (id === 'btnHantar') return sendEnd();
 
   if (b.dataset.board !== undefined) { board = b.dataset.board; render(); return; }
@@ -1430,7 +1448,7 @@ $('app').addEventListener('click', async e => {
     if (Date.now() < gateLock) return;
     const h = await hashGate($('gpw').value);
     if (h === gateHash) {
-      try { localStorage.setItem('kelayakan_gate', h); } catch (err) {}
+      try { localStorage.setItem('kelayakan_gate', h); } catch (err) {} touchAct();
       gateTries = 0; render(); return;
     }
     gateTries++;
@@ -1680,6 +1698,9 @@ $('app').addEventListener('input', e => {
   if (el) el.innerHTML = scorecardList(acara);
 });
 
+['click', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, touchAct, {passive: true}));
+setInterval(idleCheck, 60000);
+idleCheck();
 window.addEventListener('hashchange', () => { routeFromHash(); render(); });
 routeFromHash();
 render();
