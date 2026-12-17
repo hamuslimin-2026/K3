@@ -160,6 +160,9 @@ tr.out td{color:var(--muted)}
   body{background:#fff;padding:0}
   .print-only table th,.print-only table td{font-size:11px;padding:6px 6px}
 }
+.grid-filter{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-items:center;margin-bottom:10px}
+.grid-filter label{margin:0}
+.grid-filter select,.grid-filter input{width:100%}
 </style>
 
 <!-- Firebase (SDK compat) -->
@@ -226,9 +229,11 @@ const COL = {
   settings: fdb.collection('settings'),
   photos: fdb.collection('photos'),
   matches: fdb.collection('matches'),
-  admins: fdb.collection('admins')
+  admins: fdb.collection('admins'),
+  logs: fdb.collection('logs')
 };
 let adminUnsub = null;
+let adminRole = null;
 const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 
 // ================= KEADAAN =================
@@ -836,6 +841,8 @@ function adminView() {
     </div>
 
     ${ringkasHTML(acara)}
+    ${subadminCardHTML()}
+    ${logCardHTML()}
     <div class="card">
       <div class="title">Panel peserta &amp; cetakan</div>
       <p class="muted">Peserta log masuk dengan nama dan PIN untuk isi markah. Pendaftaran dibuat oleh admin.</p>
@@ -871,6 +878,7 @@ function adminView() {
           <td class="num">${r.t}</td>
           <td class="num">${r.s7}</td>
           <td style="white-space:nowrap">
+            <button class="btn small ghost" data-admin-nama="${r.p.id}">Nama</button>
             <button class="btn small ghost" data-admin-edit="${r.p.id}">Markah</button>
             <button class="btn small ghost" data-admin-pin="${r.p.id}">PIN</button>
             <button class="btn small danger" data-admin-del="${r.p.id}">Padam</button>
@@ -947,12 +955,13 @@ COL.settings.doc('poster').onSnapshot(d => {
 // ================= LOG MASUK FIREBASE =================
 auth.onAuthStateChanged(u => {
   if (adminUnsub) { adminUnsub(); adminUnsub = null; }
+  adminRole = null;
   adminOk = false;
   if (!u) {
     auth.signInAnonymously().catch(e => showErr('Aktifkan "Anonymous" dalam Firebase Authentication. ' + e.message));
   } else if (!u.isAnonymous) {
     // Admin sah jika UID mereka wujud dalam koleksi 'admins'
-    adminUnsub = COL.admins.doc(u.uid).onSnapshot(d => { adminOk = d.exists; safeRender(); },
+    adminUnsub = COL.admins.doc(u.uid).onSnapshot(d => { adminOk = d.exists; adminRole = d.exists ? (d.data().peranan || 'admin') : null; safeRender(); },
       () => { adminOk = false; safeRender(); });
   }
   safeRender();
@@ -977,6 +986,121 @@ function idleCheck() {
   let last = 0, gate = null;
   try { last = +localStorage.getItem('kelayakan_last') || 0; gate = localStorage.getItem('kelayakan_gate'); } catch (e) {}
   if ((me || gate) && last && Date.now() - last > IDLE_MS) doLogoutAll(true);
+}
+
+// ================= LOG AKTIVITI ADMIN & SUBADMIN =================
+function logAct(tindakan, detail) {
+  const u = auth.currentUser;
+  COL.logs.add({masa: TS(), oleh: u ? (u.email || u.uid) : '', tindakan, ...detail}).catch(() => {});
+}
+// App kedua supaya mencipta akaun subadmin tidak melog keluar admin semasa
+let secApp = null;
+function secondaryAuth() {
+  if (!secApp) secApp = firebase.initializeApp(firebaseConfig, 'sekunder');
+  return secApp.auth();
+}
+async function tambahSubadmin(email, pw) {
+  const snap = await COL.admins.where('peranan', '==', 'sub').get();
+  if (snap.size >= 3) throw new Error('Had 3 subadmin sudah tercapai.');
+  const sa = secondaryAuth();
+  const cred = await sa.createUserWithEmailAndPassword(email, pw);
+  const uid = cred.user.uid;
+  await sa.signOut();
+  await COL.admins.doc(uid).set({email, peranan: 'sub', aktif: true, dicipta: TS()});
+  logAct('Tambah subadmin', {sasaran: email});
+  return uid;
+}
+async function buangAdmin(uid, email) {
+  await COL.admins.doc(uid).delete();
+  logAct('Buang akses admin', {sasaran: email || uid});
+}
+async function senaraiAdmin() {
+  const snap = await COL.admins.get();
+  const me = auth.currentUser ? auth.currentUser.uid : '';
+  $('subList').innerHTML = `<table><tr><th>E-mel</th><th>Peranan</th><th></th></tr>${snap.docs.map(d => {
+    const x = d.data();
+    const aksi = d.id === me ? '<span class="muted">(anda)</span>'
+      : `<button class="btn small danger" data-subdel="${d.id}" data-subemail="${esc(x.email || '')}">Buang</button>`;
+    return `<tr><td>${esc(x.email || d.id)}</td><td>${esc(x.peranan || 'admin')}</td><td>${aksi}</td></tr>`;
+  }).join('')}</table>`;
+}
+let logDocs = [];
+let logPilih = 'semua', logPeserta = 'semua', logTindakan = 'semua', logDari = '', logHingga = '';
+// Muat SEMUA log secara berperingkat (500 setiap halaman) supaya tiada rekod tertinggal
+async function muatSemuaLog() {
+  if ($('logList')) $('logList').textContent = 'Memuat log...';
+  logDocs = [];
+  let cursor = null;
+  for (;;) {
+    let q = COL.logs.orderBy('masa', 'desc').limit(500);
+    if (cursor) q = q.startAfter(cursor);
+    const snap = await q.get();
+    snap.docs.forEach(d => logDocs.push(d.data()));
+    if (snap.size < 500) break;
+    cursor = snap.docs[snap.docs.length - 1];
+  }
+  renderLog();
+}
+function logLulus(x) {
+  if (logPilih !== 'semua' && (x.oleh || '–') !== logPilih) return false;
+  if (logPeserta !== 'semua' && (x.peserta || '') !== logPeserta) return false;
+  if (logTindakan !== 'semua' && (x.tindakan || '') !== logTindakan) return false;
+  const t = x.masa && x.masa.toDate ? x.masa.toDate() : null;
+  if (logDari && (!t || t < new Date(logDari + 'T00:00:00'))) return false;
+  if (logHingga && (!t || t > new Date(logHingga + 'T23:59:59'))) return false;
+  return true;
+}
+function logListHTML() {
+  if (!logDocs.length) return '<p class="muted">Klik "Muat semua log" untuk melihat rekod.</p>';
+  const uniq = k => [...new Set(logDocs.map(x => x[k]).filter(v => v))].sort();
+  const oleh = [...new Set(logDocs.map(x => x.oleh || '–'))].sort();
+  const opt = (arr, pilih) => arr.map(v => `<option value="${esc(v)}" ${v === pilih ? 'selected' : ''}>${esc(v)}</option>`).join('');
+  const senarai = logDocs.filter(logLulus);
+  const rows = senarai.map(x => {
+    const masa = x.masa && x.masa.toDate ? x.masa.toDate().toLocaleString('ms-MY') : '–';
+    const butiran = Object.entries(x)
+      .filter(([k]) => !['masa', 'oleh', 'tindakan'].includes(k))
+      .map(([k, v]) => `${k}: ${v === null || v === undefined ? '–' : v}`).join(' · ');
+    return `<tr><td>${masa}</td><td>${esc(x.oleh || '–')}</td><td>${esc(x.tindakan || '')}</td><td>${esc(butiran)}</td></tr>`;
+  }).join('');
+  return `<div class="grid-filter">
+      <label>Admin / subadmin</label>
+      <select id="logFilter"><option value="semua">Semua</option>${opt(oleh, logPilih)}</select>
+      <label>Peserta</label>
+      <select id="logPesertaSel"><option value="semua">Semua peserta</option>${opt(uniq('peserta'), logPeserta)}</select>
+      <label>Tindakan</label>
+      <select id="logTindakanSel"><option value="semua">Semua tindakan</option>${opt(uniq('tindakan'), logTindakan)}</select>
+      <label>Dari tarikh</label>
+      <input id="logDari" type="date" value="${logDari}">
+      <label>Hingga tarikh</label>
+      <input id="logHingga" type="date" value="${logHingga}">
+    </div>
+    <p class="muted" style="margin:0 0 8px">${senarai.length} rekod daripada ${logDocs.length}</p>
+    <div style="overflow-x:auto"><table>
+      <tr><th>Masa</th><th>Oleh</th><th>Tindakan</th><th>Butiran</th></tr>
+      ${rows || '<tr><td colspan="4" class="muted">Tiada rekod untuk penapis ini.</td></tr>'}
+    </table></div>`;
+}
+function renderLog() { if ($('logList')) $('logList').innerHTML = logListHTML(); }
+function logCardHTML() {
+  if (adminRole !== 'admin') return '';
+  return `<div class="card"><div class="title">Log aktiviti</div>
+    <p class="muted">Rekod setiap perubahan markah, peserta, pemenang dan akses admin. Tapis mengikut admin atau subadmin.</p>
+    <button class="btn ghost" id="btnLogLoad">Muat semua log</button>
+    <div id="logList" style="margin-top:10px">${logListHTML()}</div></div>`;
+}
+function subadminCardHTML() {
+  if (adminRole !== 'admin') return '';
+  return `<div class="card"><div class="title">Akaun admin</div>
+    <p class="muted">Tambah sehingga 3 subadmin tanpa ke Firebase Console. Subadmin boleh urus markah tetapi tidak boleh tambah atau buang admin.</p>
+    <label for="saEmel">E-mel subadmin</label>
+    <input id="saEmel" type="email" autocomplete="off">
+    <label for="saPw">Kata laluan sementara (minimum 8 aksara)</label>
+    <input id="saPw" type="text" autocomplete="off">
+    <button class="btn" id="btnTambahSub">Tambah subadmin</button>
+    <div class="msg" id="msgSub"></div>
+    <button class="btn ghost" id="btnSubList" style="margin-top:12px">Senarai admin</button>
+    <div id="subList" style="margin-top:10px"></div></div>`;
 }
 
 // ================= TINDAKAN =================
@@ -1231,6 +1355,7 @@ async function sendMatchEnd(p, mid) {
 async function adminSetMatch(a, mid, pid, e, j, val) {
   const f = (((mData(a, mid).scores || {})[pid]) || []).slice();
   while (f.length < MFLAT) f.push(null);
+  const oldM = f[e*MARR + j] ?? null;
   f[e*MARR + j] = val;
   const sent = mSent(a, mid, pid).slice();
   sent[e] = Array.from({length: nArr(e)}, (_, k) => f[e*MARR + k]).every(x => x !== null);
@@ -1239,6 +1364,7 @@ async function adminSetMatch(a, mid, pid, e, j, val) {
     await COL.matches.doc(a + '_' + mid).set({
       acara: a, mid, a: t[0], b: t[1], scores: {[pid]: f}, sent: {[pid]: sent}
     }, {merge: true});
+  logAct('Edit anak panah perlawanan', {peserta: (byId(pid) || {}).name, perlawanan: mid, end: e + 1, anak: j + 1, dari: oldM, ke: val});
   } catch (err) { showErr('Gagal simpan markah perlawanan: ' + err.message); }
 }
 function adminMatchHTML(a) {
@@ -1414,6 +1540,7 @@ async function resetPerlawanan(a, unlock) {
     await batch.commit();
     await COL.bracket.doc(a).set({seeds: unlock ? null : brk(a).seeds, win: {}, time: {}});
     adminMid = null;
+    logAct(unlock ? 'Buka semula kunci' : 'Reset data perlawanan', {acara: a});
   } catch (err) { showErr('Gagal reset perlawanan: ' + err.message); }
 }
 
@@ -1448,12 +1575,13 @@ function ringkasHTML(a) {
 async function adminSetSlot(p, e, j, val) {
   const flat = (p.ends || []).slice();
   while (flat.length < FLAT) flat.push(null);
+  const oldV = (p.ends || [])[e * ARROWS + j] ?? null;
   flat[e * ARROWS + j] = val;
   const etA = (p.endTotals || Array(ENDS).fill(null)).slice(); etA[e] = null;
   const esA = (p.endSevens || Array(ENDS).fill(null)).slice(); esA[e] = null;
   const sentA = sentOf(p).slice();
   sentA[e] = flat.slice(e * ARROWS, e * ARROWS + ARROWS).every(v => v !== null);
-  try { await COL.players.doc(p.id).update({ends: flat, endTotals: etA, endSevens: esA, sent: sentA}); }
+  try { await COL.players.doc(p.id).update({ends: flat, endTotals: etA, endSevens: esA, sent: sentA}); logAct('Edit anak panah', {peserta: p.name, end: e + 1, anak: j + 1, dari: oldV, ke: val}); }
   catch (err) { showErr('Gagal simpan markah: ' + err.message); }
 }
 
@@ -1513,12 +1641,13 @@ $('app').addEventListener('click', async e => {
     if (pw.length < 8) { $('msgGate2').textContent = 'Kata laluan mesti sekurang-kurangnya 8 aksara.'; return; }
     try {
       await COL.settings.doc('gate').set({hash: await hashGate(pw), at: TS()});
+      logAct('Tetapkan kata laluan pertandingan', {});
       $('msgGate2').textContent = 'Disimpan. Peserta perlu guna kata laluan baharu.';
     } catch (err) { $('msgGate2').textContent = 'Gagal simpan: ' + err.message; }
     return;
   }
   if (id === 'btnGateDel') {
-    try { await COL.settings.doc('gate').delete(); } catch (err) { showErr(err.message); }
+    try { await COL.settings.doc('gate').delete(); logAct('Buang kata laluan pertandingan', {}); } catch (err) { showErr(err.message); }
     return;
   }
   if (id === 'btnKeAdmin') { location.hash = 'admin'; return; }
@@ -1551,6 +1680,7 @@ $('app').addEventListener('click', async e => {
     try {
       await COL.players.doc(nid).set({name: nm, acara, group: nextGroup(acara), pinHash: await hashPin(nid, pn),
         ends: Array(FLAT).fill(null), sent: Array(ENDS).fill(false), createdAt: TS()});
+      logAct('Tambah peserta', {peserta: nm, acara});
       render();
     } catch (err) { msg.textContent = 'Gagal tambah: ' + err.message; }
     return;
@@ -1562,6 +1692,7 @@ $('app').addEventListener('click', async e => {
     const endSevens = [...(p.endSevens || Array(ENDS).fill(null))];
     const ends = (p.ends || []).slice(); while (ends.length < FLAT) ends.push(null);
     const sent = sentOf(p).slice();
+    const changes = [];
     for (let e = 0; e < ENDS; e++) {
       const tv = $('rt' + e).value.trim(), sv = $('rs' + e).value.trim();
       if (tv === '') continue;
@@ -1569,6 +1700,7 @@ $('app').addEventListener('click', async e => {
       if (!Number.isInteger(t) || t < 0 || t > 42 || !Number.isInteger(s7) || s7 < 0 || s7 > 6) {
         msg.textContent = `End ${e + 1}: Jumlah 0 hingga 42 dan Jumlah 7 0 hingga 6.`; return;
       }
+      changes.push({end: e + 1, dari: (endStats(p, e) || {}).t ?? null, ke: t});
       endTotals[e] = t; endSevens[e] = s7;
       for (let j = 0; j < ARROWS; j++) ends[e * ARROWS + j] = null;
       sent[e] = true;
@@ -1576,7 +1708,28 @@ $('app').addEventListener('click', async e => {
     try {
       await COL.players.doc(p.id).update({endTotals, endSevens, ends, sent});
       msg.textContent = 'Disimpan.';
+      changes.forEach(c => logAct('Markah ringkas', {peserta: p.name, end: c.end, dari: c.dari, ke: c.ke}));
     } catch (err) { msg.textContent = 'Gagal simpan: ' + err.message; }
+    return;
+  }
+  if (id === 'btnLogLoad') { try { await muatSemuaLog(); } catch (err) { $('logList').textContent = 'Gagal muat log: ' + err.message; } return; }
+  if (id === 'btnSubList') { try { await senaraiAdmin(); } catch (err) { $('subList').textContent = 'Gagal: ' + err.message; } return; }
+  if (id === 'btnTambahSub') {
+    const em = $('saEmel').value.trim(), pw = $('saPw').value;
+    if (!em) { $('msgSub').textContent = 'Masukkan e-mel subadmin.'; return; }
+    if (pw.length < 8) { $('msgSub').textContent = 'Kata laluan sementara mesti 8 aksara.'; return; }
+    try {
+      await tambahSubadmin(em, pw);
+      $('msgSub').textContent = 'Subadmin ditambah. Beri kata laluan sementara kepada mereka.';
+      $('saEmel').value = ''; $('saPw').value = '';
+      await senaraiAdmin();
+    } catch (err) { $('msgSub').textContent = 'Gagal: ' + err.message; }
+    return;
+  }
+  if (b.dataset.subdel !== undefined) {
+    if (!confirm('Buang akses admin ini?')) return;
+    try { await buangAdmin(b.dataset.subdel, b.dataset.subemail); await senaraiAdmin(); }
+    catch (err) { $('msgSub').textContent = 'Gagal: ' + err.message; }
     return;
   }
   if (id === 'btnDemo') return janaDemo();
@@ -1586,6 +1739,7 @@ $('app').addEventListener('click', async e => {
     if (!st.ok) { showErr(st.msg); return; }
     const top = seedList(acara).slice(0, TOP);
     if (top.length < TOP) return;
+    logAct('Kunci 16 terbaik', {acara});
     return setBracket(acara, {seeds: top.map(r => r.p.id), win: {}});
   }
   if (id === 'btnBuka') return resetPerlawanan(acara, true);
@@ -1593,15 +1747,29 @@ $('app').addEventListener('click', async e => {
   if (b.dataset.win !== undefined) {
     if (!adminOk) return;
     const [mid, pid] = b.dataset.win.split('|');
+    logAct('Pemenang perlawanan', {perlawanan: mid, peserta: nameOf(pid)});
     const w = {...brk(acara).win, [mid]: pid};
     return setBracket(acara, {win: w});
+  }
+  if (b.dataset.adminNama !== undefined) {
+    const p = byId(b.dataset.adminNama);
+    const baru = prompt('Nama baharu untuk ' + p.name + ':', p.name);
+    if (baru === null) return;
+    const nb = baru.trim();
+    if (!nb || nb === p.name) return;
+    const namaLama = p.name;
+    try {
+      await COL.players.doc(p.id).update({name: nb});
+      logAct('Tukar nama peserta', {peserta: nb, nama_lama: namaLama, nama_baru: nb});
+    } catch (err) { showErr('Gagal tukar nama: ' + err.message); }
+    return;
   }
   if (b.dataset.adminEdit !== undefined) { adminPick = b.dataset.adminEdit; render(); return; }
   if (b.dataset.adminPin !== undefined) {
     const p = byId(b.dataset.adminPin);
     const pn = prompt(`PIN baharu untuk ${p.name} (4 digit):`);
     if (pn && /^\d{4}$/.test(pn.trim())) {
-      try { await COL.players.doc(p.id).update({pinHash: await hashPin(p.id, pn.trim())}); }
+      try { await COL.players.doc(p.id).update({pinHash: await hashPin(p.id, pn.trim())}); logAct('Tukar PIN peserta', {peserta: p.name}); }
       catch (err) { showErr(err.message); }
     } else if (pn !== null) alert('PIN mesti 4 digit.');
     return;
@@ -1610,6 +1778,7 @@ $('app').addEventListener('click', async e => {
     const p = byId(b.dataset.adminDel);
     if (confirm(`Padam ${p.name} dan semua markahnya?`)) {
       if (adminPick === p.id) adminPick = null;
+      logAct('Padam peserta', {peserta: p.name, acara: p.acara});
       try { await COL.players.doc(p.id).delete(); } catch (err) { showErr(err.message); }
     }
     return;
@@ -1748,6 +1917,14 @@ $('app').addEventListener('change', async e => {
     try { await COL.matches.doc('so_' + acara).set({acara, type: 'so', pick: t.value || null}, {merge: true}); }
     catch (err) { showErr('Gagal simpan pilihan: ' + err.message); }
     return;
+  }
+  if (['logFilter', 'logPesertaSel', 'logTindakanSel', 'logDari', 'logHingga'].includes(t.id)) {
+    if (t.id === 'logFilter') logPilih = t.value;
+    if (t.id === 'logPesertaSel') logPeserta = t.value;
+    if (t.id === 'logTindakanSel') logTindakan = t.value;
+    if (t.id === 'logDari') logDari = t.value;
+    if (t.id === 'logHingga') logHingga = t.value;
+    renderLog(); return;
   }
   if (t.id === 'rsPlayer') { ringkasPid = t.value; render(); return; }
   if (t.id === 'mpick') { adminMid = t.value; render(); return; }
