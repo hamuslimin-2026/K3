@@ -1,4 +1,4 @@
-const CACHE = 'kelayakan-v15';
+const CACHE = 'kelayakan-v16';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {

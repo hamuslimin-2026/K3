@@ -235,6 +235,7 @@ const TS = () => firebase.firestore.FieldValue.serverTimestamp();
 let players = [], brackets = {}, matches = {}, poster = null, playersLoaded = false;
 let mState = {mid: null, e: 0, vals: [], dirty: false};
 let adminMid = null;
+let ringkasPid = null;
 let evtDoc = {}, logo = null;
 let gateHash = null, gateTries = 0, gateLock = 0;
 function gateOk() {
@@ -276,13 +277,24 @@ for (let n = 1; n <= 5; n++) for (const L of 'ABCDEFGH') BADGES.push(n + L);
 const takenBadge = (a, ex) => new Set(players.filter(p => p.acara === a && p.id !== ex).map(p => p.group));
 const freeBadges = (a, ex) => { const t = takenBadge(a, ex); return BADGES.filter(b => !t.has(b)); };
 const nextGroup = a => freeBadges(a)[0] || null;
+// Statistik satu End: mod anak panah (arrow) atau mod jumlah ringkas (total)
+function lockedArrow(p, e) {
+  const st = endStats(p, e);
+  return !!(sentOf(p)[e] && st && st.mode === 'arrow');
+}
+function endStats(p, e) {
+  const arr = endsOf(p)[e];
+  if (arr.every(v => v !== null)) return {t: endTotal(arr), s7: arr.filter(v => v === 7).length, mode: 'arrow'};
+  const et = (p.endTotals || [])[e];
+  if (et !== null && et !== undefined) return {t: et, s7: (p.endSevens || [])[e] ?? 0, mode: 'total'};
+  return null;
+}
 function totals(p) {
   let t = 0, s7 = 0, done = 0;
-  endsOf(p).forEach(e => {
-    t += endTotal(e);
-    s7 += e.filter(v => v === 7).length;
-    if (e.every(v => v !== null)) done++;
-  });
+  for (let e = 0; e < ENDS; e++) {
+    const st = endStats(p, e);
+    if (st) { t += st.t; s7 += st.s7; done++; }
+  }
   return {t, s7, done};
 }
 function ranking(a) {
@@ -438,7 +450,7 @@ function advanceP() {
 function scoreHTML(p, admin) {
   const sent = sentOf(p);
   if (!admin) { const fo = openEnd(sent); if (endIdx > fo) endIdx = fo; }
-  const locked = !admin && (sent[endIdx] || !!brk(p.acara).seeds);
+  const locked = !admin && (lockedArrow(p, endIdx) || !!brk(p.acara).seeds);
   let vals;
   if (admin) {
     vals = endsOf(p)[endIdx];
@@ -661,11 +673,15 @@ function scorecardList(a) {
         <div class="sc-tot"><div class="muted">Jumlah</div><div class="big">${r.t}</div><div class="muted">Jumlah 7: ${r.s7}</div></div>
       </div>
       <div class="sc-ends">
-        ${ends.map((e, i) => `<div class="sc-end ${sent[i] ? 'done' : ''}">
+        ${ends.map((e, i) => { const st = endStats(r.p, i); return `<div class="sc-end ${sent[i] ? 'done' : ''}">
           <div class="sc-no">E${i+1}</div>
-          <div class="sc-arrows">${e.map(v => `<span class="sc-a ${v === 7 ? 'x7' : ''}">${label(v)}</span>`).join('')}</div>
-          <div class="sc-sum">${endTotal(e)}</div>
-        </div>`).join('')}
+          ${st && st.mode === 'total'
+            ? `<div class="sc-arrows" style="grid-template-columns:1fr"><span class="sc-a">${st.t}</span></div>`
+            : st && st.mode === 'arrow'
+              ? `<div class="sc-arrows">${e.map(v => `<span class="sc-a ${v === 7 ? 'x7' : ''}">${label(v)}</span>`).join('')}</div>`
+              : `<div class="sc-arrows" style="grid-template-columns:1fr"><span class="sc-a">–</span></div>`}
+          <div class="sc-sum">${st ? st.t : '–'}</div>
+        </div>`; }).join('')}
       </div>
     </div>`;
   }).join('');
@@ -819,6 +835,7 @@ function adminView() {
       ${logo ? `<button class="btn small danger" id="btnLogoDel" style="margin-top:8px">Padam logo</button>` : ''}
     </div>
 
+    ${ringkasHTML(acara)}
     <div class="card">
       <div class="title">Panel peserta &amp; cetakan</div>
       <p class="muted">Peserta log masuk dengan nama dan PIN untuk isi markah. Pendaftaran dibuat oleh admin.</p>
@@ -1003,14 +1020,16 @@ async function sendEnd() {
   if (!p) return;
   const e = endIdx;
   const vals = pState.vals.slice();
-  if (sentOf(p)[e] || vals.some(v => v === null)) return;
+  if (lockedArrow(p, e) || vals.some(v => v === null)) return;
   const flat = (p.ends || []).slice();
   while (flat.length < FLAT) flat.push(null);
   vals.forEach((v, j) => { flat[e * ARROWS + j] = v; });
   const sent = sentOf(p).slice();
   sent[e] = true;
   const batch = fdb.batch();
-  batch.update(COL.players.doc(p.id), {ends: flat, sent});
+  const etArr = (p.endTotals || Array(ENDS).fill(null)).slice(); etArr[e] = null;
+  const esArr = (p.endSevens || Array(ENDS).fill(null)).slice(); esArr[e] = null;
+  batch.update(COL.players.doc(p.id), {ends: flat, sent, endTotals: etArr, endSevens: esArr});
   if (pState.photo) batch.set(COL.photos.doc(p.id + '_' + e), {data: pState.photo, at: TS()});
   try {
     await batch.commit();
@@ -1398,11 +1417,43 @@ async function resetPerlawanan(a, unlock) {
   } catch (err) { showErr('Gagal reset perlawanan: ' + err.message); }
 }
 
+function ringkasHTML(a) {
+  const list = players.filter(p => p.acara === a);
+  if (!list.length) return '';
+  if (!ringkasPid || !list.some(p => p.id === ringkasPid)) ringkasPid = list[0].id;
+  const p = byId(ringkasPid);
+  const rows = Array.from({length: ENDS}, (_, e) => {
+    const st = endStats(p, e);
+    const isT = st && st.mode === 'total';
+    return `<tr>
+      <td>End ${e + 1}</td>
+      <td><input id="rt${e}" type="number" min="0" max="42" inputmode="numeric" value="${isT ? st.t : ''}" style="width:90px"></td>
+      <td><input id="rs${e}" type="number" min="0" max="6" inputmode="numeric" value="${isT ? st.s7 : ''}" style="width:70px"></td>
+      <td class="muted">${!st ? 'Belum' : (isT ? 'Jumlah' : 'Anak panah')}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="card">
+    <div class="title">Markah ringkas (jumlah per End)</div>
+    <p class="muted">Untuk peserta yang tidak isi setiap anak panah. Jumlah maksimum 42 setiap End. Jumlah 7 ialah bilangan anak panah yang kena 7 (0 hingga 6). Kosongkan ruang Jumlah untuk tidak mengubah End tersebut.</p>
+    <label for="rsPlayer">Peserta</label>
+    <select id="rsPlayer">${list.map(x => `<option value="${x.id}" ${x.id === ringkasPid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+    <div style="overflow-x:auto"><table>
+      <tr><th>End</th><th>Jumlah</th><th>Jumlah 7</th><th>Status</th></tr>${rows}
+    </table></div>
+    <button class="btn" id="btnRingkasSave">Simpan markah ringkas</button>
+    <div class="msg" id="msgRingkas"></div>
+  </div>`;
+}
+
 async function adminSetSlot(p, e, j, val) {
   const flat = (p.ends || []).slice();
   while (flat.length < FLAT) flat.push(null);
   flat[e * ARROWS + j] = val;
-  try { await COL.players.doc(p.id).update({ends: flat}); }
+  const etA = (p.endTotals || Array(ENDS).fill(null)).slice(); etA[e] = null;
+  const esA = (p.endSevens || Array(ENDS).fill(null)).slice(); esA[e] = null;
+  const sentA = sentOf(p).slice();
+  sentA[e] = flat.slice(e * ARROWS, e * ARROWS + ARROWS).every(v => v !== null);
+  try { await COL.players.doc(p.id).update({ends: flat, endTotals: etA, endSevens: esA, sent: sentA}); }
   catch (err) { showErr('Gagal simpan markah: ' + err.message); }
 }
 
@@ -1502,6 +1553,30 @@ $('app').addEventListener('click', async e => {
         ends: Array(FLAT).fill(null), sent: Array(ENDS).fill(false), createdAt: TS()});
       render();
     } catch (err) { msg.textContent = 'Gagal tambah: ' + err.message; }
+    return;
+  }
+  if (id === 'btnRingkasSave') {
+    const p = byId(ringkasPid); if (!p) return;
+    const msg = $('msgRingkas');
+    const endTotals = [...(p.endTotals || Array(ENDS).fill(null))];
+    const endSevens = [...(p.endSevens || Array(ENDS).fill(null))];
+    const ends = (p.ends || []).slice(); while (ends.length < FLAT) ends.push(null);
+    const sent = sentOf(p).slice();
+    for (let e = 0; e < ENDS; e++) {
+      const tv = $('rt' + e).value.trim(), sv = $('rs' + e).value.trim();
+      if (tv === '') continue;
+      const t = +tv, s7 = sv === '' ? 0 : +sv;
+      if (!Number.isInteger(t) || t < 0 || t > 42 || !Number.isInteger(s7) || s7 < 0 || s7 > 6) {
+        msg.textContent = `End ${e + 1}: Jumlah 0 hingga 42 dan Jumlah 7 0 hingga 6.`; return;
+      }
+      endTotals[e] = t; endSevens[e] = s7;
+      for (let j = 0; j < ARROWS; j++) ends[e * ARROWS + j] = null;
+      sent[e] = true;
+    }
+    try {
+      await COL.players.doc(p.id).update({endTotals, endSevens, ends, sent});
+      msg.textContent = 'Disimpan.';
+    } catch (err) { msg.textContent = 'Gagal simpan: ' + err.message; }
     return;
   }
   if (id === 'btnDemo') return janaDemo();
@@ -1608,7 +1683,7 @@ $('app').addEventListener('click', async e => {
       return;
     }
     syncP(p);
-    if (sentOf(p)[endIdx]) return;
+    if (lockedArrow(p, endIdx)) return;
     pState.vals[slotIdx] = val;
     pState.dirty = true;
     advanceP();
@@ -1617,7 +1692,7 @@ $('app').addEventListener('click', async e => {
   if (b.dataset.clear !== undefined) {
     if (admin) { await adminSetSlot(p, endIdx, slotIdx, null); return; }
     syncP(p);
-    if (sentOf(p)[endIdx]) return;
+    if (lockedArrow(p, endIdx)) return;
     pState.vals[slotIdx] = null; pState.dirty = true; render(); return;
   }
   if (b.dataset.photoDel !== undefined && admin) {
@@ -1674,6 +1749,7 @@ $('app').addEventListener('change', async e => {
     catch (err) { showErr('Gagal simpan pilihan: ' + err.message); }
     return;
   }
+  if (t.id === 'rsPlayer') { ringkasPid = t.value; render(); return; }
   if (t.id === 'mpick') { adminMid = t.value; render(); return; }
   if (t.dataset.time !== undefined) {
     if (!adminOk) return;
