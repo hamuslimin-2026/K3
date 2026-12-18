@@ -287,7 +287,7 @@ const nextGroup = a => freeBadges(a)[0] || null;
 // Statistik satu End: mod anak panah (arrow) atau mod jumlah ringkas (total)
 function lockedArrow(p, e) {
   const st = endStats(p, e);
-  return !!(sentOf(p)[e] && st && st.mode === 'arrow');
+  return !!sentOf(p)[e];
 }
 function endStats(p, e) {
   const arr = endsOf(p)[e];
@@ -1008,9 +1008,10 @@ function secondaryAuth() {
   if (!secApp) secApp = firebase.initializeApp(firebaseConfig, 'sekunder');
   return secApp.auth();
 }
+const MAX_SUBADMIN = 5;
 async function tambahSubadmin(email, pw) {
   const snap = await COL.admins.where('peranan', '==', 'sub').get();
-  if (snap.size >= 3) throw new Error('Had 3 subadmin sudah tercapai.');
+  if (snap.size >= MAX_SUBADMIN) throw new Error('Had ' + MAX_SUBADMIN + ' subadmin sudah tercapai.');
   const sa = secondaryAuth();
   const cred = await sa.createUserWithEmailAndPassword(email, pw);
   const uid = cred.user.uid;
@@ -1101,7 +1102,7 @@ function logCardHTML() {
 function subadminCardHTML() {
   if (adminRole !== 'admin') return '';
   return `<div class="card"><div class="title">Akaun admin</div>
-    <p class="muted">Tambah sehingga 3 subadmin tanpa ke Firebase Console. Subadmin boleh urus markah tetapi tidak boleh tambah atau buang admin.</p>
+    <p class="muted">Tambah sehingga ${MAX_SUBADMIN} subadmin tanpa ke Firebase Console. Subadmin boleh urus markah tetapi tidak boleh tambah atau buang admin.</p>
     <label for="saEmel">E-mel subadmin</label>
     <input id="saEmel" type="email" autocomplete="off">
     <label for="saPw">Kata laluan sementara (minimum 8 aksara)</label>
@@ -1114,6 +1115,55 @@ function subadminCardHTML() {
 
 // ================= TAB ISI MARKAH (ADMIN & SUBADMIN) =================
 let markahPid = null;
+let markahMode = 'arrow';
+
+// Mod jumlah per End (tanpa anak panah) untuk pusingan kelayakan
+function markahTotalHTML(p) {
+  const sent = sentOf(p);
+  const fo = openEnd(sent);
+  const dikunci = !!brk(p.acara).seeds;
+  const rows = Array.from({length: ENDS}, (_, e) => {
+    const st = endStats(p, e);
+    const buka = !dikunci && e === fo && !st;
+    const status = st ? (st.mode === 'total' ? 'Jumlah dihantar' : 'Anak panah') : (buka ? 'Sedia' : 'Belum');
+    return `<tr>
+      <td>End ${e + 1}</td>
+      <td><input id="mt${e}" type="number" min="0" max="42" inputmode="numeric" value="${st ? st.t : ''}" ${buka ? '' : 'disabled'} style="width:80px"></td>
+      <td><input id="ms${e}" type="number" min="0" max="6" inputmode="numeric" placeholder="0" value="${st ? st.s7 : ''}" ${buka ? '' : 'disabled'} style="width:64px"></td>
+      <td class="muted">${status}</td>
+      <td>${buka ? `<button class="btn small gold" data-tsend="${e}">Hantar</button>` : ''}</td>
+    </tr>`;
+  }).join('');
+  return `<div class="card">
+    <div class="title">Jumlah markah per End</div>
+    <p class="muted">Masukkan jumlah (0 hingga 42) untuk End yang sedang dibuka. Jumlah 7 ialah pilihan (kosong = 0). End yang sudah dihantar dikunci.</p>
+    <div style="overflow-x:auto"><table>
+      <tr><th>End</th><th>Jumlah</th><th>Jumlah 7</th><th>Status</th><th></th></tr>${rows}
+    </table></div>
+    ${dikunci ? '<p class="hint">Kelayakan telah dikunci. Mod jumlah tidak tersedia.</p>' : ''}
+  </div>`;
+}
+
+async function sendTotalEnd(p, e) {
+  const tvEl = $('mt' + e), svEl = $('ms' + e);
+  const tv = tvEl ? tvEl.value.trim() : '', sv = svEl ? svEl.value.trim() : '';
+  if (tv === '') { showErr('Masukkan jumlah untuk End ' + (e + 1) + '.'); return; }
+  const t = +tv, s7 = sv === '' ? 0 : +sv;
+  if (!Number.isInteger(t) || t < 0 || t > 42 || !Number.isInteger(s7) || s7 < 0 || s7 > 6) {
+    showErr('Jumlah mesti 0 hingga 42, dan Jumlah 7 0 hingga 6.'); return;
+  }
+  if (endStats(p, e)) { showErr('End ini sudah dihantar.'); return; }
+  const et = (p.endTotals || Array(ENDS).fill(null)).slice(); et[e] = t;
+  const es = (p.endSevens || Array(ENDS).fill(null)).slice(); es[e] = s7;
+  const ends = (p.ends || []).slice(); while (ends.length < FLAT) ends.push(null);
+  for (let j = 0; j < ARROWS; j++) ends[e * ARROWS + j] = null;
+  const sent = sentOf(p).slice(); sent[e] = true;
+  try {
+    await COL.players.doc(p.id).update({endTotals: et, endSevens: es, ends, sent});
+    logAct('Hantar jumlah End', {peserta: p.name, end: e + 1, jumlah: t, jumlah7: s7});
+  } catch (err) { showErr('Gagal hantar: ' + err.message); }
+}
+
 function markahView() {
   if (!adminOk) return `${errorHTML()}<div class="card"><p class="muted">Sila log masuk melalui menu Admin.</p></div>`;
   const list = players.filter(p => p.acara === acara);
@@ -1121,12 +1171,23 @@ function markahView() {
   if (!markahPid || !list.some(p => p.id === markahPid)) markahPid = list[0].id;
   const p = byId(markahPid);
   const mm = brk(p.acara).seeds ? myMatch(p.acara, p.id) : null;
+  const modeBar = `<div class="seg" style="margin-top:10px">
+      <button data-mmode="arrow" aria-pressed="${markahMode === 'arrow'}">Anak panah</button>
+      <button data-mmode="total" aria-pressed="${markahMode === 'total'}">Jumlah per End</button>
+    </div>`;
+  let panel;
+  if (markahMode === 'total') {
+    panel = mm ? '<div class="card"><p class="muted">Mod jumlah hanya untuk pusingan kelayakan. Gunakan mod anak panah untuk penyingkiran.</p></div>' : markahTotalHTML(p);
+  } else {
+    panel = mm ? matchEntryHTML(p, mm) : scoreHTML(p, false);
+  }
   return `${errorHTML()}${acaraSelect('acaraSel')}
     <div class="card" style="margin-top:10px">
       <label for="mkPeserta">Peserta</label>
       <select id="mkPeserta">${list.map(x => `<option value="${x.id}" ${x.id === markahPid ? 'selected' : ''}>${esc(x.name)}${x.group ? ' · ' + esc(x.group) : ''}</option>`).join('')}</select>
+      ${modeBar}
     </div>
-    ${mm ? matchEntryHTML(p, mm) : scoreHTML(p, false)}`;
+    ${panel}`;
 }
 
 // ================= TINDAKAN =================
@@ -1823,6 +1884,33 @@ $('app').addEventListener('click', async e => {
     else if (/^[0-7]$/.test(s)) val = +s;
     else if (s !== '') { alert('Masukkan 0 hingga 7, M, atau kosongkan.'); return; }
     return adminSetMatch(acara, mid, pid, +e, +j, val);
+  }
+  if (b.dataset.mkmode !== undefined) { markahMode = b.dataset.mkmode; render(); return; }
+  if (b.dataset.mtsend !== undefined) {
+    const p = byId(markahPid);
+    if (!p) return;
+    const e = +b.dataset.mtsend;
+    const sentM = sentOf(p);
+    if (sentM[e] || e !== openEnd(sentM)) return;
+    const v = ($('mt' + e) ? $('mt' + e).value.trim() : '');
+    const t = +v;
+    if (v === '' || !Number.isInteger(t) || t < 0 || t > 42) { showErr(`End ${e + 1}: masukkan jumlah 0 hingga 42.`); return; }
+    const endTotals = [...(p.endTotals || Array(ENDS).fill(null))]; endTotals[e] = t;
+    const endSevens = [...(p.endSevens || Array(ENDS).fill(null))]; endSevens[e] = 0;
+    const ends = (p.ends || []).slice(); while (ends.length < FLAT) ends.push(null);
+    for (let j = 0; j < ARROWS; j++) ends[e * ARROWS + j] = null;
+    const sentN = sentM.slice(); sentN[e] = true;
+    try {
+      await COL.players.doc(p.id).update({endTotals, endSevens, ends, sent: sentN});
+      logAct('Hantar jumlah End', {peserta: p.name, end: e + 1, ke: t});
+    } catch (err) { showErr('Gagal hantar: ' + err.message); }
+    return;
+  }
+  if (b.dataset.mmode !== undefined) { markahMode = b.dataset.mmode; render(); return; }
+  if (b.dataset.tsend !== undefined) {
+    const p = scoringPlayer();
+    if (p) await sendTotalEnd(p, +b.dataset.tsend);
+    return;
   }
   if (b.dataset.so !== undefined) {
     const p = byId(me);
