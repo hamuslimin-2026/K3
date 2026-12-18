@@ -163,6 +163,7 @@ tr.out td{color:var(--muted)}
 .grid-filter{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;align-items:center;margin-bottom:10px}
 .grid-filter label{margin:0}
 .grid-filter select,.grid-filter input{width:100%}
+[hidden]{display:none!important}
 </style>
 
 <!-- Firebase (SDK compat) -->
@@ -188,6 +189,7 @@ tr.out td{color:var(--muted)}
   <button data-tab="scorecard">Lane Scorecard</button>
   <button data-tab="jadual">Pusingan Penyingkiran</button>
   <button data-tab="peserta">Peserta</button>
+  <button data-tab="markah" hidden>Isi Markah</button>
   <button data-tab="admin">Admin</button>
 </nav>
 <main id="app" class="noprint"></main>
@@ -907,11 +909,18 @@ function adminView() {
 
 function render() {
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === tab)));
+  // Subadmin: hanya tab Isi Markah; tab Admin disembunyikan
+  const navAdmin = document.querySelector('[data-tab="admin"]');
+  const navMarkah = document.querySelector('[data-tab="markah"]');
+  if (navAdmin) navAdmin.hidden = adminRole === 'sub';
+  if (navMarkah) navMarkah.hidden = adminRole !== 'sub';
+  if (tab === 'admin' && adminRole === 'sub') tab = 'markah';
   const app = $('app');
   if (tab === 'peserta') app.innerHTML = pesertaView();
   else if (tab === 'papan') app.innerHTML = papanView();
   else if (tab === 'scorecard') app.innerHTML = scorecardView();
   else if (tab === 'jadual') app.innerHTML = jadualView();
+  else if (tab === 'markah') app.innerHTML = markahView();
   else app.innerHTML = adminView();
 }
 // Elak paparan dikemas kini ketika sedang menaip atau ketika peserta ada markah belum dihantar
@@ -1103,6 +1112,23 @@ function subadminCardHTML() {
     <div id="subList" style="margin-top:10px"></div></div>`;
 }
 
+// ================= TAB ISI MARKAH (ADMIN & SUBADMIN) =================
+let markahPid = null;
+function markahView() {
+  if (!adminOk) return `${errorHTML()}<div class="card"><p class="muted">Sila log masuk melalui menu Admin.</p></div>`;
+  const list = players.filter(p => p.acara === acara);
+  if (!list.length) return `${errorHTML()}${acaraSelect('acaraSel')}<p class="hint">Tiada peserta untuk ${acara}.</p>`;
+  if (!markahPid || !list.some(p => p.id === markahPid)) markahPid = list[0].id;
+  const p = byId(markahPid);
+  const mm = brk(p.acara).seeds ? myMatch(p.acara, p.id) : null;
+  return `${errorHTML()}${acaraSelect('acaraSel')}
+    <div class="card" style="margin-top:10px">
+      <label for="mkPeserta">Peserta</label>
+      <select id="mkPeserta">${list.map(x => `<option value="${x.id}" ${x.id === markahPid ? 'selected' : ''}>${esc(x.name)}${x.group ? ' · ' + esc(x.group) : ''}</option>`).join('')}</select>
+    </div>
+    ${mm ? matchEntryHTML(p, mm) : scoreHTML(p, false)}`;
+}
+
 // ================= TINDAKAN =================
 async function doRegister() {
   const nm = $('nm').value.trim();
@@ -1139,8 +1165,8 @@ async function doLogin() {
   render();
 }
 
-async function sendEnd() {
-  const p = byId(me);
+async function sendEnd(pArg) {
+  const p = pArg || byId(me);
   if (!p) return;
   const e = endIdx;
   const vals = pState.vals.slice();
@@ -1595,6 +1621,7 @@ async function setBracket(a, patch) {
 function scoringPlayer() {
   if (tab === 'admin') return adminOk && adminPick ? byId(adminPick) : null;
   if (tab === 'peserta') return me ? byId(me) : null;
+  if (tab === 'markah') return markahPid ? byId(markahPid) : null;
   return null;
 }
 
@@ -1618,7 +1645,7 @@ $('app').addEventListener('click', async e => {
   if (id === 'btnDaftar') return doRegister();
   if (id === 'btnLogin') return doLogin();
   if (id === 'btnLogout') { doLogoutAll(false); return; }
-  if (id === 'btnHantar') return sendEnd();
+  if (id === 'btnHantar') return sendEnd(scoringPlayer());
 
   if (b.dataset.board !== undefined) { board = b.dataset.board; render(); return; }
   if (id === 'btnCetak') { $('cetak').innerHTML = cetakHTML(); window.print(); return; }
@@ -1810,16 +1837,16 @@ $('app').addEventListener('click', async e => {
     catch (err) { showErr('Gagal reset shootoff: ' + err.message); }
     return;
   }
-  if (id === 'btnMHantar') { const p = byId(me); if (p && mState.mid) sendMatchEnd(p, mState.mid); return; }
+  if (id === 'btnMHantar') { const p = scoringPlayer(); if (p && mState.mid) sendMatchEnd(p, mState.mid); return; }
   if (b.dataset.mend !== undefined) {
-    const pm = byId(me);
+    const pm = scoringPlayer();
     if (pm && mState.mid && +b.dataset.mend > openEnd(mSent(pm.acara, mState.mid, pm.id))) return;
     if (mState.dirty && +b.dataset.mend !== endIdx && !confirm('Markah belum dihantar. Tukar End dan buang markah itu?')) return;
     endIdx = +b.dataset.mend; slotIdx = 0; render(); return;
   }
   if (b.dataset.mslot !== undefined) { slotIdx = +b.dataset.mslot; render(); return; }
   if (b.dataset.mk !== undefined || b.dataset.mclear !== undefined) {
-    const p = byId(me);
+    const p = scoringPlayer();
     if (!p || !mState.mid) return;
     syncM(p, mState.mid);
     if (mSent(p.acara, mState.mid, p.id)[endIdx]) return;
@@ -1898,7 +1925,7 @@ $('app').addEventListener('change', async e => {
   if (t.id === 'cam') {
     const f = t.files && t.files[0]; if (!f) return;
     const admin = tab === 'admin';
-    const p = admin ? byId(adminPick) : byId(me);
+    const p = admin ? byId(adminPick) : scoringPlayer();
     if (!p) return;
     compressImage(f, 640, 0.6, async url => {
       if (admin) {
@@ -1926,6 +1953,7 @@ $('app').addEventListener('change', async e => {
     if (t.id === 'logHingga') logHingga = t.value;
     renderLog(); return;
   }
+  if (t.id === 'mkPeserta') { markahPid = t.value; ptrOwner = null; render(); return; }
   if (t.id === 'rsPlayer') { ringkasPid = t.value; render(); return; }
   if (t.id === 'mpick') { adminMid = t.value; render(); return; }
   if (t.dataset.time !== undefined) {
