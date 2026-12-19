@@ -1000,8 +1000,50 @@ function idleCheck() {
 }
 
 // ================= EKSPORT / IMPORT DATA (ADMIN UTAMA) =================
+// Ringkasan keputusan penuh: kelayakan, penyingkiran (setiap End & anak panah), shootoff dan pemenang
+function buildRingkasan() {
+  return ACARA.map(a => {
+    const kelayakan = ranking(a).map(r => ({
+      kedudukan: r.rank, nama: r.p.name, no_badan: r.p.group || null,
+      jumlah: r.t, jumlah7: r.s7, end_siap: r.done,
+      end: Array.from({length: ENDS}, (_, e) => {
+        const st = endStats(r.p, e);
+        if (!st) return null;
+        return {mod: st.mode, jumlah: st.t, jumlah7: st.s7, anak_panah: st.mode === 'arrow' ? endsOf(r.p)[e] : null};
+      })
+    }));
+    const b = brk(a);
+    const seeding = b.seeds ? b.seeds.map((id, i) => ({seeding: i + 1, nama: nameOf(id)})) : null;
+    const penyingkiran = [];
+    ROUNDS_ALL.forEach(rd => {
+      for (let i = 0; i < rd.n; i++) {
+        const mid = `${rd.key}-${i}`;
+        const t = teams(mid, a);
+        if (!t[0] && !t[1]) continue;
+        const res = matchResult(a, mid, t);
+        const w = winner(mid, a);
+        penyingkiran.push({
+          peringkat: rd.label, perlawanan: mid,
+          peserta_1: nameOf(t[0]), peserta_2: nameOf(t[1]),
+          mata_1: res.pts[0], mata_2: res.pts[1],
+          pemenang: w ? nameOf(w) : null,
+          end: res.ends.map(x => ({end: x.e + 1, jumlah_1: x.ea, jumlah_2: x.eb, mata_1: x.ra, mata_2: x.rb})),
+          anak_panah_1: t[0] ? mScores(a, mid, t[0]) : null,
+          anak_panah_2: t[1] ? mScores(a, mid, t[1]) : null
+        });
+      }
+    });
+    const so = soData(a);
+    const shootoff = (so && (so.scores || so.pick)) ? {
+      markah: Object.entries(so.scores || {}).map(([pid, v]) => ({nama: nameOf(pid), anak_panah: v})),
+      pemenang_seri: so.pick ? nameOf(so.pick) : null
+    } : null;
+    return {acara: a, seeding, kelayakan, penyingkiran, shootoff};
+  });
+}
+
 async function eksportData() {
-  const out = {versi: 1, dicipta: new Date().toISOString(), players: [], bracket: [], matches: [], settings: []};
+  const out = {versi: 1, dicipta: new Date().toISOString(), ringkasan: buildRingkasan(), players: [], bracket: [], matches: [], settings: []};
   const ps = await COL.players.get(); ps.forEach(d => out.players.push({id: d.id, data: d.data()}));
   const bs = await COL.bracket.get(); bs.forEach(d => out.bracket.push({id: d.id, data: d.data()}));
   const ms = await COL.matches.get(); ms.forEach(d => out.matches.push({id: d.id, data: d.data()}));
@@ -1009,7 +1051,7 @@ async function eksportData() {
   const blob = new Blob([JSON.stringify(out)], {type: 'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'backup-kelayakan.json';
+  a.download = 'backup-kelayakan-' + new Date().toISOString().slice(0, 10) + '.json';
   a.click();
   return out.players.length;
 }
