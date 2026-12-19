@@ -199,12 +199,12 @@ tr.out td{color:var(--muted)}
 <script>
 // ================= KONFIGURASI =================
 const firebaseConfig = {
-  apiKey: "AIzaSyCexK0dy1doJ8mAR9FQhKfyPBMju0hHiK0",
-  authDomain: "kingofpanglima-82678.firebaseapp.com",
-  projectId: "kingofpanglima-82678",
-  storageBucket: "kingofpanglima-82678.firebasestorage.app",
-  messagingSenderId: "1014832601966",
-  appId: "1:1014832601966:web:6f9d912ce55e5ffbf47f7f"
+  apiKey: "AIzaSyDJxjnIs9tBbh9gqxJhSIk8HTeseBngi7E",
+  authDomain: "panglimahitam-786.firebaseapp.com",
+  projectId: "panglimahitam-786",
+  storageBucket: "panglimahitam-786.firebasestorage.app",
+  messagingSenderId: "895220113882",
+  appId: "1:895220113882:web:b7e54e7564303752ca60e3"
 };
 
 const ACARA = ['Recurve','Compound','Barebow','Traditional'];
@@ -436,7 +436,7 @@ function winner(mid, a) {
   const w = brk(a).win[mid];
   return w && t.includes(w) ? w : null;
 }
-const nameOf = id => { const p = byId(id); return p ? p.name : null; };
+const nameOf = id => { const p = byId(id); return p ? p.name : '(peserta tidak dijumpai)'; };
 
 // ================= MARKAH =================
 function syncP(p) {
@@ -845,6 +845,7 @@ function adminView() {
     ${ringkasHTML(acara)}
     ${subadminCardHTML()}
     ${logCardHTML()}
+    ${backupCardHTML()}
     <div class="card">
       <div class="title">Panel peserta &amp; cetakan</div>
       <p class="muted">Peserta log masuk dengan nama dan PIN untuk isi markah. Pendaftaran dibuat oleh admin.</p>
@@ -891,6 +892,7 @@ function adminView() {
 
     <div class="card">
       <div class="title">16 terbaik · ${acara}</div>
+      ${adminRole === 'admin' ? '<button class="btn ghost" id="btnEksportTop" style="margin-bottom:10px">Simpan markah (eksport JSON) sebelum reset</button>' : ''}
       ${shootoffAdminHTML(acara)}
       ${b.seeds
         ? `<p class="muted">Seeding sudah dikunci.</p>
@@ -995,6 +997,45 @@ function idleCheck() {
   let last = 0, gate = null;
   try { last = +localStorage.getItem('kelayakan_last') || 0; gate = localStorage.getItem('kelayakan_gate'); } catch (e) {}
   if ((me || gate) && last && Date.now() - last > IDLE_MS) doLogoutAll(true);
+}
+
+// ================= EKSPORT / IMPORT DATA (ADMIN UTAMA) =================
+async function eksportData() {
+  const out = {versi: 1, dicipta: new Date().toISOString(), players: [], bracket: [], matches: [], settings: []};
+  const ps = await COL.players.get(); ps.forEach(d => out.players.push({id: d.id, data: d.data()}));
+  const bs = await COL.bracket.get(); bs.forEach(d => out.bracket.push({id: d.id, data: d.data()}));
+  const ms = await COL.matches.get(); ms.forEach(d => out.matches.push({id: d.id, data: d.data()}));
+  const st = await COL.settings.get(); st.forEach(d => out.settings.push({id: d.id, data: d.data()}));
+  const blob = new Blob([JSON.stringify(out)], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'backup-kelayakan.json';
+  a.click();
+  return out.players.length;
+}
+async function importData(file) {
+  const data = JSON.parse(await file.text());
+  const kumpulan = [['players', COL.players], ['bracket', COL.bracket], ['matches', COL.matches], ['settings', COL.settings]];
+  let jumlah = 0;
+  for (const [kunci, col] of kumpulan) {
+    const items = data[kunci] || [];
+    for (let i = 0; i < items.length; i += 400) {
+      const batch = fdb.batch();
+      items.slice(i, i + 400).forEach(it => batch.set(col.doc(it.id), it.data));
+      await batch.commit();
+      jumlah += Math.min(400, items.length - i);
+    }
+  }
+  return jumlah;
+}
+function backupCardHTML() {
+  if (adminRole !== 'admin') return '';
+  return `<div class="card"><div class="title">Pindah data (eksport / import)</div>
+    <p class="muted">Eksport semua peserta, markah, bracket dan tetapan ke fail JSON. Import fail itu di projek lain untuk pindahkan data. Gambar sasaran tidak dipindahkan.</p>
+    <button class="btn ghost" id="btnEksport">Eksport data (JSON)</button>
+    <label for="impFail">Import fail JSON</label>
+    <input id="impFail" type="file" accept="application/json,.json">
+    <div class="msg" id="msgBackup"></div></div>`;
 }
 
 // ================= LOG AKTIVITI ADMIN & SUBADMIN =================
@@ -1181,7 +1222,9 @@ function markahView() {
   } else {
     panel = mm ? matchEntryHTML(p, mm) : scoreHTML(p, false);
   }
-  return `${errorHTML()}${acaraSelect('acaraSel')}
+  return `${errorHTML()}
+    <div class="row" style="margin-bottom:8px"><span class="muted">Log masuk: ${esc(auth.currentUser ? (auth.currentUser.email || '') : '')}</span><button class="btn small ghost" id="btnAdminLogout" style="margin:0">Log keluar</button></div>
+    ${acaraSelect('acaraSel')}
     <div class="card" style="margin-top:10px">
       <label for="mkPeserta">Peserta</label>
       <select id="mkPeserta">${list.map(x => `<option value="${x.id}" ${x.id === markahPid ? 'selected' : ''}>${esc(x.name)}${x.group ? ' · ' + esc(x.group) : ''}</option>`).join('')}</select>
@@ -1820,6 +1863,16 @@ $('app').addEventListener('click', async e => {
     catch (err) { $('msgSub').textContent = 'Gagal: ' + err.message; }
     return;
   }
+  if (id === 'btnEksportTop') {
+    try { const n = await eksportData(); alert('Eksport siap: ' + n + ' peserta. Simpan fail backup-kelayakan.json sebelum reset.'); }
+    catch (err) { alert('Gagal eksport: ' + err.message); }
+    return;
+  }
+  if (id === 'btnEksport') {
+    try { const n = await eksportData(); $('msgBackup').textContent = 'Eksport siap: ' + n + ' peserta.'; }
+    catch (err) { $('msgBackup').textContent = 'Gagal eksport: ' + err.message; }
+    return;
+  }
   if (id === 'btnDemo') return janaDemo();
   if (id === 'btnPadamDemo') return padamDemo();
   if (id === 'btnKunci') {
@@ -2040,6 +2093,14 @@ $('app').addEventListener('change', async e => {
     if (t.id === 'logDari') logDari = t.value;
     if (t.id === 'logHingga') logHingga = t.value;
     renderLog(); return;
+  }
+  if (t.id === 'impFail') {
+    const f = t.files && t.files[0]; if (!f) return;
+    if (!confirm('Import data akan menulis ganti peserta, markah, bracket dan tetapan dengan ID yang sama. Teruskan?')) { t.value = ''; return; }
+    try { const n = await importData(f); $('msgBackup').textContent = 'Import siap: ' + n + ' dokumen. Semak Live Result dan Pusingan Penyingkiran.'; }
+    catch (err) { $('msgBackup').textContent = 'Gagal import: ' + err.message; }
+    t.value = '';
+    return;
   }
   if (t.id === 'mkPeserta') { markahPid = t.value; ptrOwner = null; render(); return; }
   if (t.id === 'rsPlayer') { ringkasPid = t.value; render(); return; }

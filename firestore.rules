@@ -1,0 +1,88 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    function isRoot() {
+      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.get('peranan', 'admin') == 'admin';
+    }
+
+    match /admins/{uid} {
+      allow read: if isAdmin();
+      allow create, update, delete: if isRoot();
+    }
+    match /logs/{id} {
+      allow read: if isRoot();
+      allow create: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    match /players/{id} {
+      function sameTot(e) {
+        return (!('endTotals' in resource.data) || resource.data.endTotals[e] == request.resource.data.endTotals[e])
+          && (!('endSevens' in resource.data) || resource.data.endSevens[e] == request.resource.data.endSevens[e]);
+      }
+      function keepEnd0() {
+        return resource.data.sent[0] == false || (request.resource.data.sent[0] == true && resource.data.ends[0] == request.resource.data.ends[0] && resource.data.ends[1] == request.resource.data.ends[1] && resource.data.ends[2] == request.resource.data.ends[2] && resource.data.ends[3] == request.resource.data.ends[3] && resource.data.ends[4] == request.resource.data.ends[4] && resource.data.ends[5] == request.resource.data.ends[5] && sameTot(0));
+      }
+      function keepEnd1() {
+        return resource.data.sent[1] == false || (request.resource.data.sent[1] == true && resource.data.ends[6] == request.resource.data.ends[6] && resource.data.ends[7] == request.resource.data.ends[7] && resource.data.ends[8] == request.resource.data.ends[8] && resource.data.ends[9] == request.resource.data.ends[9] && resource.data.ends[10] == request.resource.data.ends[10] && resource.data.ends[11] == request.resource.data.ends[11] && sameTot(1));
+      }
+      function keepEnd2() {
+        return resource.data.sent[2] == false || (request.resource.data.sent[2] == true && resource.data.ends[12] == request.resource.data.ends[12] && resource.data.ends[13] == request.resource.data.ends[13] && resource.data.ends[14] == request.resource.data.ends[14] && resource.data.ends[15] == request.resource.data.ends[15] && resource.data.ends[16] == request.resource.data.ends[16] && resource.data.ends[17] == request.resource.data.ends[17] && sameTot(2));
+      }
+      function keepEnd3() {
+        return resource.data.sent[3] == false || (request.resource.data.sent[3] == true && resource.data.ends[18] == request.resource.data.ends[18] && resource.data.ends[19] == request.resource.data.ends[19] && resource.data.ends[20] == request.resource.data.ends[20] && resource.data.ends[21] == request.resource.data.ends[21] && resource.data.ends[22] == request.resource.data.ends[22] && resource.data.ends[23] == request.resource.data.ends[23] && sameTot(3));
+      }
+      function keepEnd4() {
+        return resource.data.sent[4] == false || (request.resource.data.sent[4] == true && resource.data.ends[24] == request.resource.data.ends[24] && resource.data.ends[25] == request.resource.data.ends[25] && resource.data.ends[26] == request.resource.data.ends[26] && resource.data.ends[27] == request.resource.data.ends[27] && resource.data.ends[28] == request.resource.data.ends[28] && resource.data.ends[29] == request.resource.data.ends[29] && sameTot(4));
+      }
+      function keepEnd5() {
+        return resource.data.sent[5] == false || (request.resource.data.sent[5] == true && resource.data.ends[30] == request.resource.data.ends[30] && resource.data.ends[31] == request.resource.data.ends[31] && resource.data.ends[32] == request.resource.data.ends[32] && resource.data.ends[33] == request.resource.data.ends[33] && resource.data.ends[34] == request.resource.data.ends[34] && resource.data.ends[35] == request.resource.data.ends[35] && sameTot(5));
+      }
+      function keepEnd6() {
+        return resource.data.sent[6] == false || (request.resource.data.sent[6] == true && resource.data.ends[36] == request.resource.data.ends[36] && resource.data.ends[37] == request.resource.data.ends[37] && resource.data.ends[38] == request.resource.data.ends[38] && resource.data.ends[39] == request.resource.data.ends[39] && resource.data.ends[40] == request.resource.data.ends[40] && resource.data.ends[41] == request.resource.data.ends[41] && sameTot(6));
+      }
+      function keepEnd7() {
+        return resource.data.sent[7] == false || (request.resource.data.sent[7] == true && resource.data.ends[42] == request.resource.data.ends[42] && resource.data.ends[43] == request.resource.data.ends[43] && resource.data.ends[44] == request.resource.data.ends[44] && resource.data.ends[45] == request.resource.data.ends[45] && resource.data.ends[46] == request.resource.data.ends[46] && resource.data.ends[47] == request.resource.data.ends[47] && sameTot(7));
+      }
+      function keepEnd8() {
+        return resource.data.sent[8] == false || (request.resource.data.sent[8] == true && resource.data.ends[48] == request.resource.data.ends[48] && resource.data.ends[49] == request.resource.data.ends[49] && resource.data.ends[50] == request.resource.data.ends[50] && resource.data.ends[51] == request.resource.data.ends[51] && resource.data.ends[52] == request.resource.data.ends[52] && resource.data.ends[53] == request.resource.data.ends[53] && sameTot(8));
+      }
+      function keepEnd9() {
+        return resource.data.sent[9] == false || (request.resource.data.sent[9] == true && resource.data.ends[54] == request.resource.data.ends[54] && resource.data.ends[55] == request.resource.data.ends[55] && resource.data.ends[56] == request.resource.data.ends[56] && resource.data.ends[57] == request.resource.data.ends[57] && resource.data.ends[58] == request.resource.data.ends[58] && resource.data.ends[59] == request.resource.data.ends[59] && sameTot(9));
+      }
+      function keepAll() {
+        return keepEnd0() && keepEnd1() && keepEnd2() && keepEnd3() && keepEnd4() && keepEnd5() && keepEnd6() && keepEnd7() && keepEnd8() && keepEnd9();
+      }
+      allow read: if true;
+      allow create: if signedIn();
+      // Root: semua. Subadmin & peserta: hanya hantar End; End yang sudah dihantar tidak boleh diubah
+      allow update: if isRoot() || (signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ends', 'sent', 'endTotals', 'endSevens'])
+        && keepAll());
+      allow delete: if isRoot();
+    }
+
+    match /bracket/{acara} {
+      allow read: if true;
+      allow write: if isRoot();
+    }
+    match /settings/{doc} {
+      allow read: if true;
+      allow write: if isRoot();
+    }
+    match /photos/{id} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.data.size() < 200000;
+      allow delete: if isRoot();
+    }
+    match /matches/{id} {
+      allow read: if true;
+      allow create, update: if signedIn();
+      allow delete: if isRoot();
+    }
+  }
+}

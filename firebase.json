@@ -1,7 +1,15 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", "**/.*", "**/node_modules/**", ".github/**"],
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "README.md",
+      ".gitignore",
+      "**/.*",
+      "**/node_modules/**",
+      ".github/**"
+    ],
     "headers": [
       { "source": "sw.js", "headers": [{ "key": "Cache-Control", "value": "no-cache" }] }
     ]
