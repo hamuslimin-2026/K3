@@ -779,6 +779,7 @@ function jadualView() {
   }
   out += `<div class="muted" style="margin:10px 0 4px">Seeding dikunci · 1 lawan 16, 2 lawan 15, dan seterusnya. Ranking 1 dan 2 hanya bertemu di final.</div>`;
   out += bracketHTML(acara, adminOk);
+  out += keputusanPenyingkiranHTML(acara);
   out += seedCardsHTML(acara);
   if (adminOk) out += adminMatchHTML(acara);
   return out;
@@ -1608,6 +1609,36 @@ function seedCardsHTML(a) {
     </div>`;
   }).join('');
   return `<div class="round-h">16 Scorecard Peserta Terakhir</div>${cards}`;
+}
+
+// Senarai keputusan penyingkiran penuh (untuk awam): setiap perlawanan, mata, pemenang dan End
+function keputusanPenyingkiranHTML(a) {
+  const cards = [];
+  ROUNDS_ALL.forEach(rd => {
+    for (let i = 0; i < rd.n; i++) {
+      const mid = `${rd.key}-${i}`;
+      const t = teams(mid, a);
+      if (!t[0] && !t[1]) continue;
+      const res = matchResult(a, mid, t);
+      const w = winner(mid, a);
+      const A = t[0] ? mScores(a, mid, t[0]) : null, B = t[1] ? mScores(a, mid, t[1]) : null;
+      const baris = res.ends.map(x => {
+        const ka = A ? A[x.e].map(label).join(' ') : '';
+        const kb = B ? B[x.e].map(label).join(' ') : '';
+        return `<tr><td>End ${x.e + 1}</td><td>${ka}<span class="muted"> = ${x.ea}</span></td><td>${kb}<span class="muted"> = ${x.eb}</span></td><td class="num"><b>${x.ra} : ${x.rb}</b></td></tr>`;
+      }).join('');
+      cards.push(`<div class="card">
+        <div class="row"><span class="pill">${esc(rd.label)}</span>${w ? `<span class="pill">Pemenang: ${esc(nameOf(w))}</span>` : '<span class="muted">Belum tamat</span>'}</div>
+        <div class="row" style="margin-top:10px"><strong>${esc(nameOf(t[0]) || 'TBD')}</strong><span class="big" style="font-size:24px">${res.pts[0]}</span></div>
+        <div class="row" style="margin-top:4px"><strong>${esc(nameOf(t[1]) || 'TBD')}</strong><span class="big" style="font-size:24px">${res.pts[1]}</span></div>
+        ${baris ? `<div style="overflow-x:auto;margin-top:10px"><table>
+          <tr><th>End</th><th>${esc(nameOf(t[0]) || '')}</th><th>${esc(nameOf(t[1]) || '')}</th><th class="num">Mata</th></tr>${baris}
+        </table></div>` : '<p class="muted" style="margin-top:8px">Belum ada End yang dihantar kedua-dua pihak.</p>'}
+      </div>`);
+    }
+  });
+  if (!cards.length) return '';
+  return `<div class="round-h">Keputusan penyingkiran penuh</div>${cards.join('')}`;
 }
 
 function bracketHTML(a, adminMode) {
