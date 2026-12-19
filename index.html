@@ -414,9 +414,12 @@ function loserOf(mid, a) {
 }
 
 // ================= BRACKET =================
+// Susunan sementara (sebelum dikunci) untuk paparan bracket sahaja
+let seedOverride = null;
 const brk = a => {
   const b = brackets[a] || {};
-  return {seeds: b.seeds || null, win: b.win || {}, time: b.time || {}};
+  const seeds = (seedOverride && seedOverride.acara === a) ? seedOverride.seeds : (b.seeds || null);
+  return {seeds, win: b.win || {}, time: b.time || {}};
 };
 function teams(mid, a) {
   const b = brk(a);
@@ -770,6 +773,12 @@ function jadualView() {
   const top = list.slice(0, TOP);
   const locked = !!brk(acara).seeds;
   let out = `${errorHTML()}${acaraSelect('acaraSel')}`;
+  if (!locked && top.length >= TOP) {
+    seedOverride = {acara, seeds: top.map(r => r.p.id)};
+    out += `<p class="muted" style="margin:10px 0 4px">Susunan sementara (belum dikunci): 1 lwn 16, 2 lwn 15, dan seterusnya. Admin kunci 16 terbaik apabila semua pemanah selesai.</p>` + bracketHTML(acara, false);
+    seedOverride = null;
+    return out;
+  }
   if (!locked) {
     out += `<div class="card" style="margin-top:10px"><div class="title">Kedudukan sementara</div>
       <p class="muted">Belum dikunci. Admin boleh kunci 16 terbaik di tab Admin selepas semua pemanah selesai.</p>
