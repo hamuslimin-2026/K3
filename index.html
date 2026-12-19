@@ -779,7 +779,7 @@ function jadualView() {
   }
   out += `<div class="muted" style="margin:10px 0 4px">Seeding dikunci · 1 lawan 16, 2 lawan 15, dan seterusnya. Ranking 1 dan 2 hanya bertemu di final.</div>`;
   out += bracketHTML(acara, adminOk);
-  out += keputusanPenyingkiranHTML(acara);
+
   out += seedCardsHTML(acara);
   if (adminOk) out += adminMatchHTML(acara);
   return out;
